@@ -98,7 +98,7 @@ Admin panel: `/admin/login`. Website: `/` (product page), `/buy` (checkout; `/re
 
 ```
  Ad (Google / Meta / …)            DocGen desktop app (PC/Mac)      DocGen Mobile (phone, PWA)
-        │  https://docgen.reynrel.in/?utm_…   │ /api/app (deviceKind desktop)   │ /api/app (deviceKind mobile)
+        │  https://docgen.reyven.in/?utm_…   │ /api/app (deviceKind desktop)   │ /api/app (deviceKind mobile)
         ▼                                     │ no business data                │ no business data
  ┌───────────────────────────── one Node.js process, one port ─────────────────────────────┐
  │ frontend/ (React SPA)            backend/ (Express 5)                                    │
@@ -149,7 +149,7 @@ The browser (and the apps) can never create a license, choose an amount or exten
 ## Going live (with ads)
 
 1. **Server**: a VPS with Node.js 20+ and MySQL 8, behind HTTPS (Caddy is the simplest). Set in
-   `.env`: `NODE_ENV=production`, `PORTAL_URL=https://docgen.reynrel.in`, `TRUST_PROXY=true`,
+   `.env`: `NODE_ENV=production`, `PORTAL_URL=https://docgen.reyven.in`, `TRUST_PROXY=true`,
    `DATABASE_URL`, `JWT_SECRET`, `ADMIN_*`. Back up `data/license-private-key.pem` and the database.
 2. **Razorpay**: activate the account (KYC), put the API keys in `.env`, add the webhook
    (`https://<domain>/api/payments/webhook/razorpay`, events `payment.captured`, `order.paid`,
@@ -191,7 +191,7 @@ The browser (and the apps) can never create a license, choose an amount or exten
    **Intro video**: Admin → Website → *Intro video* (default `https://www.youtube.com/watch?v=qycjuev523o`) is
    shown on the landing page (right after the hero, followed by "Stop entering the same details" and the 18
    document types) and on the offer page; embedded from youtube-nocookie.com. Empty = not shown.
-   **Offer page for ads** (`/offer`, e.g. `https://docgen.reynrel.in/offer`): a short, separate sales
+   **Offer page for ads** (`/offer`, e.g. `https://docgen.reyven.in/offer`): a short, separate sales
    page for Facebook / Instagram ads. It is not linked anywhere on the website, has no website menu and is
    kept out of search engines (`X-Robots-Tag: noindex` + a robots meta tag). It says what the ads say and
    tells one story, top to bottom: the hero ("Create invoices, quotations & business documents in under a
@@ -218,8 +218,8 @@ The browser (and the apps) can never create a license, choose an amount or exten
    on your device, help by email). Settings saved by the first version of the page (countdown 15 min,
    random buyer number, placeholder 500+ / 4.8) are switched off automatically.
 7. **Ads**: for Facebook / Instagram use the offer page, e.g.
-   `https://docgen.reynrel.in/offer?utm_source=facebook&utm_medium=paid_social&utm_campaign=<name>`;
-   otherwise point them at `https://docgen.reynrel.in/?utm_source=google&utm_medium=cpc&utm_campaign=<name>`
+   `https://docgen.reyven.in/offer?utm_source=facebook&utm_medium=paid_social&utm_campaign=<name>`;
+   otherwise point them at `https://docgen.reyven.in/?utm_source=google&utm_medium=cpc&utm_campaign=<name>`
    (Google Ads adds `gclid` by itself; Meta adds `fbclid`). Admin → Dashboard → *Where customers
    come from* shows sign-ups, paying customers, conversion and revenue per campaign.
    **Meta Pixel** (Pixel ID `1641005901370085` by default; Admin → Website → *Meta Pixel*): PageView on every
@@ -262,7 +262,7 @@ The browser (and the apps) can never create a license, choose an amount or exten
 | `META_TEST_EVENT_CODE` | — | optional: the code from Events Manager → Test events, to check server events before going live (remove it afterwards) |
 | `SMTP_URL` / `MAIL_FROM` | — | email receipts, password-reset links and support replies (without it the portal tells customers to contact support). A malformed `SMTP_URL` is reported at start and email stays off |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` | — / `587` | the same as `SMTP_URL`, as separate values (no `%40` encoding); port 465 uses TLS directly |
-| `SUPPORT_EMAIL` | `info.reynrel@gmail.com` | shown to customers and used as reply-to |
+| `SUPPORT_EMAIL` | `info.reyven@gmail.com` | shown to customers and used as reply-to |
 | `ENABLE_MOCK_PAYMENTS` | off | `true` = instant fake payments for local testing (ignored in production) |
 | `TRUST_PROXY` | — | `true` behind Nginx/Caddy/a load balancer (correct client IPs for rate limits) |
 | `RATE_LIMITS` | on (off in tests) | `off` disables rate limiting (load tests only) |
@@ -411,7 +411,7 @@ with pictures (`/mobile#android`, images in `frontend/public/install/`).
 Phones install a web app (Android Chrome: menu ⋮ → *Install and create shortcut*; iPhone Safari: *Add to Home Screen* as an app) only
 from a **secure address**: `https://…`, or `localhost` on the phone itself. The address the server prints at
 start (`http://192.168.x.x:8787/app/`, same Wi-Fi) is fine for *using* DocGen Mobile, but the phone offers
-no Install there and no offline mode. On the live site (`https://docgen.reynrel.in`) none of this matters. To
+no Install there and no offline mode. On the live site (`https://docgen.reyven.in`) none of this matters. To
 test installing before going live, use one of these:
 
 1. **HTTPS tunnel** (Android and iPhone, easiest). Install Cloudflare's free `cloudflared`

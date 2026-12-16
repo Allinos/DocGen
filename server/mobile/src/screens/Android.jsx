@@ -529,7 +529,7 @@ export function SecuritySection() {
         )}
       </div>
       <p className="small muted">
-        Your PIN is also how you log in to your account on a new phone (mobile number + PIN). Forgot it? Write to info.reynrel@gmail.com. Uninstalling the app removes
+        Your PIN is also how you log in to your account on a new phone (mobile number + PIN). Forgot it? Write to info.reyven@gmail.com. Uninstalling the app removes
         everything on this phone, so keep a backup (Settings → Backup).
       </p>
       {sheet && (

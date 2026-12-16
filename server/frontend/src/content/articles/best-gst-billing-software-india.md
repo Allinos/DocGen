@@ -92,7 +92,7 @@ Apps such as [Khatabook](https://khatabook.com/) started as digital credit ledge
 
 ### DocGen
 
-[DocGen](/) by reynrel.in is offline document software. The desktop app runs on Windows, macOS and Linux; DocGen Mobile installs on a phone with the same license; and the DocGen Android app on Google Play has a free plan (every feature for 20 documents, 20 payments and 20 customers and vendors, with small ads).
+[DocGen](/) by Reyven Technologies is offline document software. The desktop app runs on Windows, macOS and Linux; DocGen Mobile installs on a phone with the same license; and the DocGen Android app on Google Play has a free plan (every feature for 20 documents, 20 payments and 20 customers and vendors, with small ads).
 
 What it does for GST: checks the GSTIN format and fills in the state, chooses CGST + SGST or IGST based on place of supply, prints an HSN summary and amount in words, adds bank details and a UPI QR code for the exact amount, and exports the GST sales register for your CA. Beyond invoices it makes quotations, proforma invoices, delivery challans, credit and debit notes, bills of supply, receipts and work orders, with a payment ledger and WhatsApp/SMS reminders.
 

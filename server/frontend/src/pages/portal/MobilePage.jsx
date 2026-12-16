@@ -174,7 +174,7 @@ export default function MobilePage() {
           <p className="center muted small" style={{ marginTop: 18 }}>
             One license works on your computer and on a limited number of phones (see your license in the client panel). Your documents stay on
             the phone — use Settings → Backup in the app to keep a copy. Need help? Write to{' '}
-            <a href="mailto:info.reynrel@gmail.com">info.reynrel@gmail.com</a>.
+            <a href="mailto:info.reyven@gmail.com">info.reyven@gmail.com</a>.
           </p>
         </section>
       </main>

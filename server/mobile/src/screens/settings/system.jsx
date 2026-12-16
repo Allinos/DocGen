@@ -400,10 +400,10 @@ export function HelpSection() {
       ))}
       <div className="section-label">Contact us</div>
       <div className="grid-2">
-        <a className="btn" href="mailto:info.reynrel@gmail.com">
+        <a className="btn" href="mailto:info.reyven@gmail.com">
           <Icon name="mail" size={18} /> Email
         </a>
-        <a className="btn" href="https://www.youtube.com/@reynrel" target="_blank" rel="noreferrer">
+        <a className="btn" href="https://www.youtube.com/@FlowStack-India" target="_blank" rel="noreferrer">
           <Icon name="play" size={18} /> Videos
         </a>
       </div>
@@ -464,7 +464,7 @@ export function AboutSection() {
           license with an anonymous device ID — never business data.
         </p>
       </div>
-      <p className="center small muted">a product of reynrel.in</p>
+      <p className="center small muted">a product of Reyven Technologies</p>
     </div>
   );
 }

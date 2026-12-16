@@ -1,7 +1,7 @@
 /**
  * Remember which ad or campaign brought a visitor, and send it with the sign-up.
  *
- * Tag ad links like:  https://docgen.reynrel.in/?utm_source=google&utm_medium=cpc&utm_campaign=gst-invoice
+ * Tag ad links like:  https://docgen.reyven.in/?utm_source=google&utm_medium=cpc&utm_campaign=gst-invoice
  * Google Ads (gclid) and Facebook/Instagram (fbclid) clicks are recognised automatically.
  * A newer ad click replaces an older one; plain visits never overwrite a stored ad click.
  */

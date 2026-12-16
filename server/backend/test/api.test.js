@@ -292,7 +292,7 @@ describe('admin', () => {
         title: 'Festive offer',
         description: '20% off Business plan',
         imageUrl: 'https://cdn.example.com/banner.png',
-        linkUrl: 'https://reynrel.in/offer',
+        linkUrl: 'https://docgen.reyven.in/offer',
         html: '<b>Offer</b>',
         frequencyDays: 10,
         target: { licenseStatus: 'trial', platforms: ['windows'] },
@@ -307,8 +307,8 @@ describe('admin', () => {
         configIntervalDays: 14,
         adPolicy: { minDaysBetweenAds: 5, maxPerMonth: 3, firstOpenDelayDays: 0 },
         defaultAdEnabled: false,
-        app: { latestVersion: '1.1.0', downloadUrl: 'https://reynrel.in/docgen', message: '' },
-        help: { youtubeChannel: 'https://www.youtube.com/@reynrel', videos: [{ title: 'Create your first invoice', url: 'https://www.youtube.com/watch?v=abcdefghijk' }] },
+        app: { latestVersion: '1.1.0', downloadUrl: 'https://docgen.reyven.in/docgen', message: '' },
+        help: { youtubeChannel: 'https://www.youtube.com/@FlowStack-India', videos: [{ title: 'Create your first invoice', url: 'https://www.youtube.com/watch?v=abcdefghijk' }] },
       },
     });
     assert.equal(cfg.status, 200);
@@ -484,29 +484,29 @@ describe('search engines', () => {
 
   test('sitemap entries carry their last-modified date', async () => {
     const { sitemapXml, withHead } = await import('../src/services/ssr.js');
-    const xml = sitemapXml('https://reynrel.in', ['/', { path: '/articles/x', lastmod: '2026-12-10' }]);
-    assert.ok(xml.includes('<loc>https://reynrel.in/</loc></url>'));
-    assert.ok(xml.includes('<loc>https://reynrel.in/articles/x</loc><lastmod>2026-12-10</lastmod>'));
+    const xml = sitemapXml('https://docgen.reyven.in', ['/', { path: '/articles/x', lastmod: '2026-12-10' }]);
+    assert.ok(xml.includes('<loc>https://docgen.reyven.in/</loc></url>'));
+    assert.ok(xml.includes('<loc>https://docgen.reyven.in/articles/x</loc><lastmod>2026-12-10</lastmod>'));
     const head = withHead('<html><head><title>x</title><meta name="description" content="d" /></head></html>', {
       title: 'T',
       description: 'D',
-      canonical: 'https://reynrel.in/a',
-      origin: 'https://reynrel.in',
+      canonical: 'https://docgen.reyven.in/a',
+      origin: 'https://docgen.reyven.in',
       og: { type: 'article' },
       jsonLd: { '@context': 'https://schema.org', name: '</script><script>alert(1)</script>' },
     });
-    assert.ok(head.includes('<link rel="canonical" href="https://reynrel.in/a" />'));
-    assert.ok(head.includes('<meta property="og:image" content="https://reynrel.in/og-image.png" />'));
+    assert.ok(head.includes('<link rel="canonical" href="https://docgen.reyven.in/a" />'));
+    assert.ok(head.includes('<meta property="og:image" content="https://docgen.reyven.in/og-image.png" />'));
     assert.ok(head.includes('<meta name="twitter:card" content="summary_large_image" />'));
     assert.ok(head.includes('<meta property="og:type" content="article" />'));
     assert.ok(!head.includes('</script><script>'), 'JSON-LD cannot end its element');
-    const noindex = withHead('<head></head>', { title: 'T', canonical: 'https://reynrel.in/x', noindex: true });
+    const noindex = withHead('<head></head>', { title: 'T', canonical: 'https://docgen.reyven.in/x', noindex: true });
     assert.ok(noindex.includes('noindex') && !noindex.includes('rel="canonical"'));
   });
 });
 
 describe('web app trial (15 days, then 3 documents for good)', () => {
-  const web = { deviceId: 'm-webtrial-device-0001', deviceName: 'Browser', platform: 'web', appVersion: '2.5.1', deviceKind: 'mobile' };
+  const web = { deviceId: 'm-webtrial-device-0001', deviceName: 'Browser', platform: 'web', appVersion: '3.8.7', deviceKind: 'mobile' };
   let token;
   test('a trial needs a real account', async () => {
     const bad = await api('POST', '/api/app/trial/start', { body: { email: 'nobody@example.com', password: 'x', ...web } });

@@ -6,7 +6,7 @@ work orders and job completion reports. It also keeps your other business files
 (supplier bills, contracts, delivery proofs) in the same place.
 
 Built with **Tauri 2 + React (JavaScript) + SQLite**. It works completely **offline**;
-all business data stays in one local file. A product of [reynrel.in](https://reynrel.in).
+all business data stays in one local file. A product of [Reyven Technologies](https://reyven.in).
 
 | Dashboard | Document Manager | Professional GST invoice |
 |---|---|---|
@@ -163,7 +163,7 @@ all business data stays in one local file. A product of [reynrel.in](https://rey
 document-generator/
 ├── src/                          React UI (JavaScript + JSDoc)
 │   ├── App.jsx                   route table, license gate, theme
-│   ├── layouts/AppLayout.jsx     collapsible sidebar, brand, 30-day line, "A product of reynrel.in"
+│   ├── layouts/AppLayout.jsx     collapsible sidebar, brand, 30-day line, "A product of Reyven Technologies"
 │   ├── components/               SearchSelect, StatusEditor, Modal, Form, Menu, Icon …
 │   ├── config/
 │   │   ├── documentTypes.js      ◀ document type registry (fields, statuses, templates)
@@ -236,9 +236,9 @@ dev server (`Get-NetTCPConnection -LocalPort 1420 -State Listen | ForEach-Object
 
 ```json
 {
-  "serverUrl": "https://api.docgen.reynrel.in",
-  "portalUrl": "https://docgen.reynrel.in",
-  "websiteUrl": "https://reynrel.in",
+  "serverUrl": "https://docgen.reyven.in",
+  "portalUrl": "https://docgen.reyven.in",
+  "websiteUrl": "https://reyven.in",
   "licensePublicKey": "<printed by the server at startup>",
   "requestTimeoutSecs": 10
 }
@@ -255,8 +255,8 @@ dev server (`Get-NetTCPConnection -LocalPort 1420 -State Listen | ForEach-Object
 - **Built-in ads** (bundled, no internet needed; `src/features/ads/adService.js` → `HOUSE_ADS`, pictures in
   `src/features/ads/*.jpg` listed in `BUILT_IN_IMAGES` in `AdManager.jsx`): used when the app is offline, has never
   reached the server, or the server has no ad to show. They take turns, the same with or without a license:
-  reynrel.in's billing & inventory software, POS billing (outletOS) for cafés/restaurants/salons, websites, and
-  custom software. Buttons open reynrel.in (tagged `utm_source=docgen-desktop`). Admin → App settings → built-in
+  Reyven Technologies' billing & inventory software, POS billing (outletOS) for cafés/restaurants/salons, websites, and
+  custom software. Buttons open reyven.in (tagged `utm_source=docgen-desktop`). Admin → App settings → built-in
   ads off (`defaultAdEnabled: false`).
 - Release builds only accept `https://` URLs. The `DOCGEN_*` environment overrides work only in debug builds.
 

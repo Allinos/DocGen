@@ -248,8 +248,8 @@ export function SiteFooter() {
       <div className="site-footer-inner">
         <span>
           © 2025-{new Date().getFullYear()} DocGen · a product of{' '}
-          <a href="https://reynrel.in" target="_blank" rel="noreferrer">
-            reynrel.in
+          <a href="https://reyven.in" target="_blank" rel="noreferrer">
+            Reyven Technologies
           </a>
         </span>
         <span>Secure payments by Razorpay</span>
@@ -342,8 +342,8 @@ export function Footer() {
   return (
     <footer className="footer">
       DocGen · A product of{' '}
-      <a href="https://reynrel.in" target="_blank" rel="noreferrer">
-        reynrel.in
+      <a href="https://reyven.in" target="_blank" rel="noreferrer">
+        Reyven Technologies
       </a>{' '}
       · <Link to="/support">Help &amp; Support</Link> · <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link>
     </footer>

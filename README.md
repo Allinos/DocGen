@@ -1,7 +1,7 @@
 # DocGen
 
 **Create. Manage. Grow.** — a lightweight, offline-first business document generator for
-small businesses, by [reynrel.in](https://reynrel.in).
+small businesses, by [Reyven Technologies](https://reyven.in).
 
 | Part | Folder | Stack |
 |------|--------|-------|

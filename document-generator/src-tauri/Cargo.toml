@@ -1,6 +1,6 @@
 [package]
 name = "docgen"
-version = "2.5.1"
+version = "3.8.7"
 description = "DocGen - lightweight offline business document generator"
 authors = ["DocGen"]
 license = "MIT"

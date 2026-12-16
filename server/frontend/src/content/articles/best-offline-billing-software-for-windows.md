@@ -91,7 +91,7 @@ We picked Windows software with an official site we checked in late 2026, a free
 
 ### DocGen
 
-[DocGen](/) from reynrel.in is offline business document software for Windows (also macOS and Linux). It creates GST and VAT invoices, quotations, estimates, proforma invoices, sales and purchase orders, delivery challans, credit and debit notes, receipts, payment vouchers and work orders, all from saved customers and products. Ten templates carry your logo, signature, bank details and UPI QR code. Everything is stored in a single local file, which you can back up whenever you like.
+[DocGen](/) from Reyven Technologies is offline business document software for Windows (also macOS and Linux). It creates GST and VAT invoices, quotations, estimates, proforma invoices, sales and purchase orders, delivery challans, credit and debit notes, receipts, payment vouchers and work orders, all from saved customers and products. Ten templates carry your logo, signature, bank details and UPI QR code. Everything is stored in a single local file, which you can back up whenever you like.
 
 **Pros:** no internet needed to create documents; data never uploaded; 15-day trial, then pay once for 1, 2 or 5 years; ledger and payment reminders by WhatsApp or SMS; exports PDF, CSV and the GST sales register. **Cons:** billing and documents only, not full accounting; no multi-user network mode on one data file; no direct bank or payment-gateway integrations; e-invoice IRNs are not generated in the app.
 

@@ -68,7 +68,7 @@ export default function Settings() {
           ))}
         </div>
         <p className="center small muted">
-          DocGen Mobile · a product of reynrel.in · <a href="mailto:info.reynrel@gmail.com">info.reynrel@gmail.com</a>
+          DocGen Mobile · a product of Reyven Technologies · <a href="mailto:info.reyven@gmail.com">info.reyven@gmail.com</a>
         </p>
       </div>
     </>

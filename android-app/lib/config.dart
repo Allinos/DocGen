@@ -4,14 +4,14 @@ library;
 class AppConfig {
   /// The DocGen server: licenses, upgrades (website checkout) and the data transfer after an upgrade.
   /// Override when building: flutter build apk --dart-define=DOCGEN_SERVER=https://your-domain
-  static const server = String.fromEnvironment('DOCGEN_SERVER', defaultValue: 'https://docgen.reynrel.in');
+  static const server = String.fromEnvironment('DOCGEN_SERVER', defaultValue: 'https://docgen.reyven.in');
 
   /// The web app is served to the WebView from `http://localhost:<port>/app/` (a secure context, so the phone's
   /// database works). The server allows this origin for /api/app (APP_ORIGINS). Never change it after release:
   /// the data on the phone belongs to this exact address.
   static const localPort = 47312;
 
-  static const version = '2.5.5'; // keep equal to pubspec.yaml version
+  static const version = '3.8.7'; // keep equal to pubspec.yaml version
 
   // ------------------------------------------------------------------ AdMob (free plan only)
   // Your AdMob ad units (AdMob → Apps → Ad units); --dart-define=ADMOB_REWARDED=… / ADMOB_INTERSTITIAL=… override them.

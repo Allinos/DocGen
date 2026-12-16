@@ -17,7 +17,7 @@ import { kvDel, kvGet, kvSet } from './db.js';
 import { opened, sealed } from './vault.js';
 import { serverUrl } from './native.js';
 
-export const APP_VERSION = '2.5.1';
+export const APP_VERSION = '3.8.7';
 const DAY = 86400000;
 const REFRESH_EVERY = DAY;
 export const OFFLINE_GRACE_DAYS = 30;

@@ -193,7 +193,7 @@ class _LockScreenState extends State<LockScreen> with SingleTickerProviderStateM
         content: const Text(
           'For your security the PIN cannot be shown or reset from this screen. Your PIN is also the login of '
           'your DocGen account.\n\n'
-          'Write to info.reynrel@gmail.com from your registered details and we will help you reset it. '
+          'Write to info.reyven@gmail.com from your registered details and we will help you reset it. '
           'Reinstalling DocGen removes the data on this phone, so keep a backup (Settings → Backup).',
         ),
         actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],

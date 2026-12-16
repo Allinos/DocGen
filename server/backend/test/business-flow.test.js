@@ -739,7 +739,7 @@ describe('Help & Support', () => {
     const again = await api('POST', `/api/portal/support/${requestId}/messages`, { token: customer, body: { message: 'Thanks, where do I find My License?' } });
     assert.equal(again.body.request.status, 'open', 'a customer reply opens it again');
     assert.deepEqual(again.body.request.messages.map((m) => m.author), ['customer', 'support', 'customer']);
-    assert.equal(outbox.at(-1).to, 'info.reynrel@gmail.com', 'support inbox notified');
+    assert.equal(outbox.at(-1).to, 'info.reyven@gmail.com', 'support inbox notified');
 
     const closed = await api('POST', `/api/admin/support/${requestId}/messages`, { token: adminToken, body: { message: 'In the menu on the left.', close: true } });
     assert.equal(closed.body.request.status, 'closed');

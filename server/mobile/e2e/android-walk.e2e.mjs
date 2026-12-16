@@ -62,7 +62,7 @@ async function admin(method, url, body) {
  * logged in sessionStorage so it survives reloads.
  */
 const NATIVE_MOCK = (server) => {
-  window.DOCGEN_NATIVE = { platform: 'android', version: '2.5.1', server };
+  window.DOCGEN_NATIVE = { platform: 'android', version: '3.8.7', server };
   const state = () => JSON.parse(localStorage.getItem('__native') || '{}');
   const save = (s) => localStorage.setItem('__native', JSON.stringify(s));
   const log = (name, args) => {

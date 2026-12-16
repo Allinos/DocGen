@@ -16,7 +16,7 @@ import { SupportForm } from './Support.jsx';
 /** Date the policies below were last changed. Update it whenever their text changes. */
 export const POLICIES_UPDATED = '7 November 2026';
 
-const DEFAULT_BUSINESS = { legalName: 'Reynrel', address: '', phone: '', hours: 'Monday to Saturday, 10:00 to 18:00 IST', jurisdiction: '' };
+const DEFAULT_BUSINESS = { legalName: 'Reyven Technologies', address: '', phone: '', hours: 'Monday to Saturday, 10:00 to 18:00 IST', jurisdiction: '' };
 
 let siteCache = null;
 /** Website content and business details, loaded once per visit (refreshed after a minute). */
@@ -55,7 +55,7 @@ function ContactLines({ b }) {
   return (
     <ul className="policy-contact">
       <li>
-        <strong>{b.legalName}</strong> (DocGen, reynrel.in)
+        <strong>{b.legalName}</strong> (DocGen, docgen.reyven.in)
       </li>
       {b.address && <li>{b.address}</li>}
       <li>
@@ -165,7 +165,7 @@ function Terms({ b }) {
         </li>
         <li>
           <strong>Without internet:</strong> DocGen shows only advertisements built into the app, for products and services of{' '}
-          {b.legalName} / reynrel.in. With internet, it may also show current announcements and offers from us.
+          {b.legalName}. With internet, it may also show current announcements and offers from us.
         </li>
         <li>
           <strong>Privacy:</strong> advertisements never read or send your documents, customers or products. Only anonymous counts (shown, closed,
@@ -430,7 +430,7 @@ export function ContactPage() {
         <div className="contact-grid">
           <div className="contact-details card" data-testid="contact-details">
             <h2>{b.legalName}</h2>
-            <p className="muted small">Makers of DocGen · reynrel.in</p>
+            <p className="muted small">Makers of DocGen · Reyven Technologies</p>
             <ul className="contact-list">
               <li>
                 <Icon name="mail" size={18} />

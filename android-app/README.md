@@ -42,7 +42,7 @@ Without Android Studio, **GitHub Actions → "DocGen Android build"** (`.github/
 
 The app works out of the box with **test values**: Google's test ads, accounts kept on the phone only, and a debug signing key. Replace them before going to the Play Store.
 
-1. **Server**: `--dart-define=DOCGEN_SERVER=https://your-domain` (default `https://docgen.reynrel.in`). The server allows the app's origin `http://localhost:47312` for `/api/app` only; change it with `APP_ORIGINS` if needed.
+1. **Server**: `--dart-define=DOCGEN_SERVER=https://your-domain` (default `https://docgen.reyven.in`). The server allows the app's origin `http://localhost:47312` for `/api/app` only; change it with `APP_ORIGINS` if needed.
 2. **AdMob** (admob.google.com → Apps → Add app → Android):
    - put the app ID in `android/gradle.properties` as `ADMOB_APP_ID=ca-app-pub-…~…`;
    - pass the ad units with `--dart-define=ADMOB_REWARDED=ca-app-pub-…/…` and `--dart-define=ADMOB_INTERSTITIAL=ca-app-pub-…/…`.

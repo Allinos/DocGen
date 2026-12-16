@@ -18,7 +18,7 @@
  *
  * Built-in ads (no internet needed): when the app has never received a server configuration
  * (for example it is always offline), or it is offline / has no server ad to show, the built-in
- * ads take turns: reynrel.in's billing software, POS billing, website and custom software (HOUSE_ADS).
+ * ads take turns: Reyven Technologies' billing software, POS billing, website and custom software (HOUSE_ADS).
  * The server can switch them off (defaultAdEnabled: false).
  */
 
@@ -38,7 +38,7 @@ export const MAX_ADS_PER_MONTH = 2;
 const UTM = 'utm_source=docgen-desktop&utm_medium=app&utm_campaign=house-ad';
 
 /**
- * reynrel.in's own products and services, shown in turn every 15 days (same list with or without a
+ * Reyven Technologies' own products and services, shown in turn every 15 days (same list with or without a
  * license). Edit the texts and links here.
  * `image`: a picture bundled with the app — the key of BUILT_IN_IMAGES in AdManager.jsx (wide, about 3:1).
  * Without an image, `icon` (a name from components/Icon.jsx) is shown on a coloured band.
@@ -51,9 +51,9 @@ export const HOUSE_ADS = [
     image: 'billing',
     title: 'Billing & inventory software for shops and distributors',
     description:
-      'Retail POS, B2B and B2C billing, stock across warehouses, purchases, barcodes, customer dues and GST reports — with a clear dashboard of your sales. By reynrel.in.',
+      'Retail POS, B2B and B2C billing, stock across warehouses, purchases, barcodes, customer dues and GST reports — with a clear dashboard of your sales. By Reyven Technologies.',
     ctaText: 'See the billing software',
-    linkUrl: `https://reynrel.in/product-intro/inventory-manager/?${UTM}&utm_content=billing`,
+    linkUrl: `https://reyven.in/product-intro/inventory-manager/?${UTM}&utm_content=billing`,
   },
   {
     id: 0,
@@ -62,9 +62,9 @@ export const HOUSE_ADS = [
     image: 'outlet',
     title: 'Fast POS billing for cafés, restaurants and salons',
     description:
-      'Tap items to bill in seconds, hold and resume orders, takeaway and parcel, expenses, employees and daily reports. Works on a computer or tablet. By reynrel.in.',
+      'Tap items to bill in seconds, hold and resume orders, takeaway and parcel, expenses, employees and daily reports. Works on a computer or tablet. By Reyven Technologies.',
     ctaText: 'See the POS software',
-    linkUrl: `https://reynrel.in/?${UTM}&utm_content=pos`,
+    linkUrl: `https://reyven.in/?${UTM}&utm_content=pos`,
   },
   {
     id: 0,
@@ -72,9 +72,9 @@ export const HOUSE_ADS = [
     builtIn: true,
     image: 'website',
     title: 'Get a professional website for your business',
-    description: 'reynrel.in designs fast, mobile-friendly websites so customers find you on Google — with WhatsApp and call buttons, your products and location.',
-    ctaText: 'Talk to reynrel.in',
-    linkUrl: `https://reynrel.in/?${UTM}&utm_content=website`,
+    description: 'Reyven Technologies designs fast, mobile-friendly websites so customers find you on Google — with WhatsApp and call buttons, your products and location.',
+    ctaText: 'Talk to Reyven Technologies',
+    linkUrl: `https://reyven.in/?${UTM}&utm_content=website`,
   },
   {
     id: 0,
@@ -82,9 +82,9 @@ export const HOUSE_ADS = [
     builtIn: true,
     image: 'custom',
     title: 'Custom software and mobile apps',
-    description: 'Need something made for the way you work — an app for your staff, an online ordering system or automation? reynrel.in builds software for small businesses.',
+    description: 'Need something made for the way you work — an app for your staff, an online ordering system or automation? Reyven Technologies builds software for small businesses.',
     ctaText: 'Discuss your idea',
-    linkUrl: `https://reynrel.in/?${UTM}&utm_content=custom-software`,
+    linkUrl: `https://reyven.in/?${UTM}&utm_content=custom-software`,
   },
 ];
 

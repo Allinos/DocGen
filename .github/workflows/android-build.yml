@@ -15,7 +15,7 @@
 # Settings (Settings → Secrets and variables → Actions). Without them the app is built with Google's TEST ads,
 # the account kept on the phone only (no Firebase) and signed with a debug key — fine for testing, not for the Play Store.
 #   Variables (public values):
-#     DOCGEN_SERVER         e.g. https://docgen.reynrel.in
+#     DOCGEN_SERVER         e.g. https://docgen.reyven.in
 #     ADMOB_APP_ID          ca-app-pub-…~…           ADMOB_REWARDED / ADMOB_INTERSTITIAL   ca-app-pub-…/…
 #     FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_SENDER_ID, FIREBASE_PROJECT_ID, FIREBASE_STORAGE_BUCKET
 #     DOCGEN_SMS            not set / false (default) = no SEND_SMS permission: SMS opens the SMS app with the

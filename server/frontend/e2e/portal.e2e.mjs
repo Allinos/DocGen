@@ -166,7 +166,7 @@ try {
   check((await page.getByTestId('hero-buy').getAttribute('href')) === '#pricing', 'hero "Buy now" jumps to the pricing cards');
   const compare = (await page.getByTestId('comparison').textContent()).replace(/\s+/g, ' ');
   check(compare.includes('DocGen Desktop') && compare.includes('DocGen Mobile'), 'comparison table includes DocGen Desktop and DocGen Mobile');
-  check(compare.includes('10 templates') && compare.includes("I'll get"), 'comparison: 10 templates and payments with I\'ll get / I\'ll give (version 2.5.1)');
+  check(compare.includes('10 templates') && compare.includes("I'll get"), 'comparison: 10 templates and payments with I\'ll get / I\'ll give (version 3.8.7)');
   check(/10 professional templates[\s\S]*Payments & dues[\s\S]*Customers & vendors/.test(await page.locator('#features').textContent()), 'features: 10 templates, payments & dues, customers & vendors');
   check((await page.getByTestId('stat-strip').textContent()).includes('document types') && (await page.getByTestId('hero-free-download').getAttribute('href')) === '/free-download',
     'homepage: numbers band and a "Free trial download" link in the hero');
@@ -182,7 +182,7 @@ try {
     'home: "Sound familiar?" — 6 customer problems, each with how DocGen solves it');
   check(/^\/buy\?product=1&price=\d+$/.test(await page.getByTestId('buy-365').getAttribute('href')), 'pricing card buttons open the checkout with that plan');
   check((await page.locator('a[href*="offer"]').count()) === 0, 'the ad offer page (/offer) is not linked from the website');
-  check((await page.content()).includes('info.reynrel@gmail.com'), 'contact email info.reynrel@gmail.com');
+  check((await page.content()).includes('info.reyven@gmail.com'), 'contact email info.reyven@gmail.com');
   await page.getByTestId('mobile-section').scrollIntoViewIfNeeded();
   check((await page.getByTestId('mobile-section').locator('img').count()) === 2, 'landing page: "DocGen on Mobile" section with screenshots');
   check((await page.getByTestId('get-mobile').getAttribute('href')) === '/mobile', 'landing page: "Get the mobile app" opens the installation page');
@@ -715,7 +715,7 @@ try {
   check((await page.getByTestId('policy-refunds').textContent()).includes('within 7 days'), 'policy pages: Terms, Privacy, Shipping, Cancellation & Refunds');
   await shot('04h-refunds');
   await page.goto(`${base}/contact`);
-  check((await page.getByTestId('contact-details').textContent()).includes('info.reynrel@gmail.com'), 'Contact Us: email and business details');
+  check((await page.getByTestId('contact-details').textContent()).includes('info.reyven@gmail.com'), 'Contact Us: email and business details');
   await page.getByTestId('support-name').fill('Arjun Rao');
   await page.getByTestId('support-email').fill('arjun@example.com');
   await page.getByTestId('support-subject').fill('Bulk licenses');
@@ -961,7 +961,7 @@ try {
   await page.getByTestId('new-ad').click();
   await page.getByTestId('ad-title').fill('Diwali offer: 20% off');
   await page.locator('.modal').getByLabel('Description').fill('Renew before 31 Oct.');
-  await page.locator('.modal').getByLabel('Link (opens in browser)').fill('https://reynrel.in/offer');
+  await page.locator('.modal').getByLabel('Link (opens in browser)').fill('https://docgen.reyven.in/offer');
   await page.locator('.modal').getByLabel('HTML content (optional)').fill('<p style="color:#2f5bea">Limited time</p>');
   await shot('07-ad-editor');
   await page.getByTestId('save-ad').click();

@@ -32,7 +32,7 @@ import { ARTICLES, articleCategories, categoryBySlug, categoryPath, getArticle, 
 
 const POLICY_DESCRIPTIONS = {
   terms: 'Terms & Conditions for DocGen licenses, the website and the apps: buying, license use, computers and phones, updates, support and liability.',
-  privacy: 'How DocGen (Reynrel) handles your data: what the website and apps collect, why, how long it is kept and your rights. Business data stays on your device.',
+  privacy: 'How DocGen (Reyven Technologies) handles your data: what the website and apps collect, why, how long it is kept and your rights. Business data stays on your device.',
   shipping: 'DocGen is software delivered online: your license key and download link appear right after payment and arrive by email. No physical shipping.',
   refunds: 'Cancel a DocGen order or get a refund: within 7 days of payment if the license is not activated, or if DocGen does not work on your device.',
 };
@@ -82,7 +82,7 @@ function organization(origin, payload) {
   return {
     '@type': 'Organization',
     '@id': `${origin}/#organization`,
-    name: business.legalName || 'Reynrel',
+    name: business.legalName || 'Reyven Technologies',
     url: `${origin}/`,
     logo: { '@type': 'ImageObject', url: `${origin}/logo.png`, width: 192, height: 192 },
     email: payload?.supportEmail || SUPPORT_EMAIL,

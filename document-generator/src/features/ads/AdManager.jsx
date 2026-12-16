@@ -121,7 +121,7 @@ export default function AdManager() {
           <iframe className="ad-frame" title="Announcement content" srcDoc={adDocument(visible.html)} sandbox="" referrerPolicy="no-referrer" data-testid="ad-frame" />
         )}
         <div className="ad-footer">
-          {visible.builtIn && visible.action !== 'license' && <span className="ad-from">reynrel.in</span>}
+          {visible.builtIn && visible.action !== 'license' && <span className="ad-from">Reyven Technologies</span>}
           <button className="btn" onClick={close}>
             Not now
           </button>

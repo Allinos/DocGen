@@ -596,7 +596,7 @@ export default function ProductPage() {
         <section className="lp-section final-cta">
           <h2 className="lp-title">Start sending professional documents today</h2>
           <p className="lp-lead">
-            Questions before you buy? <Link to="/contact">Contact us</Link> or write to <a href="mailto:info.reynrel@gmail.com">info.reynrel@gmail.com</a>.
+            Questions before you buy? <Link to="/contact">Contact us</Link> or write to <a href="mailto:info.reyven@gmail.com">info.reyven@gmail.com</a>.
           </p>
           <div className="hero-cta" style={{ justifyContent: 'center' }}>
             <a className="btn btn-primary btn-lg" href="#pricing">

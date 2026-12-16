@@ -91,7 +91,7 @@ export default function AdminConfig() {
               <Input type="number" min="15" value={form.adPolicy.firstOpenDelayDays} onChange={(v) => set('adPolicy.firstOpenDelayDays', v)} />
             </Field>
           </div>
-          <Check checked={form.defaultAdEnabled} onChange={(v) => set('defaultAdEnabled', v)} label="Show the built-in ads (Activate DocGen, reynrel.in products and services) when no ad is running" />
+          <Check checked={form.defaultAdEnabled} onChange={(v) => set('defaultAdEnabled', v)} label="Show the built-in ads (Activate DocGen, Reyven Technologies products and services) when no ad is running" />
         </div>
         <div className="card">
           <h3>Application</h3>

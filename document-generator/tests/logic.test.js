@@ -60,7 +60,7 @@ test('built-in ads take turns: billing software, POS, website, custom software â
     assert.deepEqual([0, 1, 2, 3, 4].map((n) => at(n, licensed).version), ['billing-1', 'pos-1', 'web-1', 'software-1', 'billing-1']);
   }
   assert.ok(HOUSE_ADS.every((a) => a.builtIn && a.id === 0 && a.image && !a.action), 'every built-in ad has a picture and opens its link');
-  assert.ok(HOUSE_ADS.every((a) => /^https:\/\/reynrel\.in\/[^$\s]*utm_source=docgen-desktop/.test(a.linkUrl)), 'links are complete reynrel.in addresses');
+  assert.ok(HOUSE_ADS.every((a) => /^https:\/\/reyven\.in\/[^$\s]*utm_source=docgen-desktop/.test(a.linkUrl)), 'links are complete Reyven Technologies addresses');
   const cachedConfig = { adPolicy: {}, defaultAdEnabled: true, ads: [] };
   assert.equal(chooseAd({ firstOpenAt: T0, cachedConfig }, ctx({ t: T0 + 15 * DAY, licensed: true, online: false })), HOUSE_ADS[0], 'offline with a cached config');
   assert.equal(chooseAd({ firstOpenAt: T0, cachedConfig: { ...cachedConfig, defaultAdEnabled: false } }, ctx({ t: T0 + 15 * DAY, licensed: true })), null, 'server can switch them off');

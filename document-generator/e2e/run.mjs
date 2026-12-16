@@ -6,7 +6,7 @@
  * unless noted):
  *   1  first launch: 4-step setup (country, business, template, activate) → skip (15-day trial)
  *   2  remote configuration + HTML ad (sandboxed) + anonymous ad counters
- *   3  UI: sidebar collapse, branding, reynrel.in link, Help & Support (server videos)
+ *   3  UI: sidebar collapse, branding, Reyven Technologies link, Help & Support (server videos)
  *   4  Professional GST invoice: GSTIN → state code, IGST, units, extra fields
  *   5  preview actions: Download PDF, template switcher (4 featured + 6 more templates), history
  *   6  Document Manager: status quick-edit (pencil), filters, cancel invoice (reason, kept)
@@ -298,7 +298,7 @@ async function seedServer() {
     defaultAdEnabled: true,
     app: { latestVersion: '', downloadUrl: '', message: '' },
     help: {
-      youtubeChannel: 'https://www.youtube.com/@reynrel',
+      youtubeChannel: 'https://www.youtube.com/@FlowStack-India',
       videos: [
         { title: 'Create a GST invoice in 2 minutes', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', description: 'From customer to PDF', duration: '2:10' },
         { title: 'Organise documents with folders', url: 'https://youtu.be/dQw4w9WgXcQ', description: '', duration: '1:45' },
@@ -309,7 +309,7 @@ async function seedServer() {
     title: 'Festive offer on DocGen Business',
     description: 'Use DocGen on 3 computers with priority support.',
     html: '<h3 style="margin:0">20% off this week</h3><p>Upgrade from the client portal.</p><script>parent.document.title="pwned"</script>',
-    linkUrl: 'https://reynrel.in/docgen',
+    linkUrl: 'https://docgen.reyven.in/',
     ctaText: 'See plans',
     frequencyDays: 30,
     maxPerMonth: 2,
@@ -465,7 +465,7 @@ async function main() {
     section('3. Layout, branding and Help & Support');
     const brand = await exec('return document.querySelector(".brand").innerText');
     check(brand.includes('DocGen') && brand.includes('Create. Manage. Grow.'), 'sidebar brand name and tagline');
-    check((await textOf('[data-testid="company-link"]')).includes('reynrel.in') && (await bodyText()).includes('A product of'), '"A product of reynrel.in" in the sidebar');
+    check((await textOf('[data-testid="company-link"]')).includes('Reyven Technologies') && (await bodyText()).includes('A product of'), '"A product of Reyven Technologies" in the sidebar');
     const wordmark = await exec('const d=document.querySelector(".sidebar .brand-doc"), g=document.querySelector(".sidebar .brand-gen"); return [d.textContent, getComputedStyle(d).color, g.textContent, getComputedStyle(g).color]');
     check(wordmark.join('|') === 'Doc|rgb(34, 76, 200)|Gen|rgb(216, 148, 62)', `name in brand colours: Doc blue, Gen orange (${wordmark.join(' ')})`);
     const logo = await exec('const i=document.querySelector(".sidebar img.brand-mark"); return [i.getAttribute("src"), i.naturalWidth, i.naturalHeight, Math.round(i.getBoundingClientRect().width), Math.round(i.getBoundingClientRect().height)]');
@@ -1430,7 +1430,7 @@ async function main() {
     await find('[data-testid="free-docs-notice"]');
     await clickCss('[data-testid="free-docs-continue"]');
     await find('[data-testid="ad-popup"]', 15000);
-    check((await textOf('[data-testid="ad-popup"]')).includes('Billing & inventory software'), 'built-in reynrel.in ad after ~15 days offline');
+    check((await textOf('[data-testid="ad-popup"]')).includes('Billing & inventory software'), 'built-in Reyven Technologies ad after ~15 days offline');
     check(await exec('const i=document.querySelector("[data-testid=ad-popup] .ad-image"); return !!i && i.complete && i.naturalWidth > 0'), 'built-in ad picture loads offline (bundled)');
     await shot('18-default-ad');
     await clickCss('[data-testid="ad-close"]');

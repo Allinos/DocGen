@@ -10,7 +10,7 @@ export const STATES = [
 export const BUSINESS_TYPES = ['Trading / Retail', 'Wholesale / Distribution', 'Manufacturing', 'Services', 'Construction / Contractor', 'Freelancer / Agency', 'Other'];
 
 /** Contact address shown on the website (the server's SUPPORT_EMAIL is used for emails). */
-export const SUPPORT_EMAIL = 'info.reynrel@gmail.com';
+export const SUPPORT_EMAIL = 'info.reyven@gmail.com';
 
 /** Help & Support topics (same keys as the server). */
 export const SUPPORT_TOPICS = [
@@ -24,7 +24,7 @@ export const SUPPORT_TOPICS = [
 ];
 
 /** The website's public address (canonical links, structured data). The server passes its own address when rendering. */
-export const SITE_URL = 'https://reynrel.in';
+export const SITE_URL = 'https://docgen.reyven.in';
 
 /** DocGen for Android on Google Play (applicationId in android-app/android/app/build.gradle.kts). */
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=in.reynrel.docgen';

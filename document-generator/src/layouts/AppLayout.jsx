@@ -165,7 +165,7 @@ export default function AppLayout({ children }) {
           <div className="made-by">
             <span className="nav-text">A product of </span>
             <button className="link" onClick={() => openExternal(APP_CONFIG.companyUrl).catch((e) => toast.error(e.message))} data-testid="company-link" title={`Open ${APP_CONFIG.company}`}>
-              {collapsed ? 'reynrel' : APP_CONFIG.company}
+              {collapsed ? 'Reyven' : APP_CONFIG.company}
             </button>
           </div>
         </div>

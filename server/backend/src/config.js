@@ -15,8 +15,8 @@
  *   RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET / RAZORPAY_WEBHOOK_SECRET   Razorpay payments (card, UPI, netbanking, wallets)
  *   SMTP_URL                smtps://user:pass@smtp.example.com:465 — emails (password reset, payment receipt)
  *   SMTP_HOST/PORT/USER/PASS the same as separate values (no URL encoding needed)
- *   MAIL_FROM               sender, e.g. "DocGen <no-reply@reynrel.in>"
- *   SUPPORT_EMAIL           shown to customers (default info.reynrel@gmail.com)
+ *   MAIL_FROM               sender, e.g. "DocGen <info.reyven@gmail.com>"
+ *   SUPPORT_EMAIL           shown to customers (default info.reyven@gmail.com)
  *   META_CAPI_TOKEN         Meta Conversions API access token (Events Manager → Settings). Secret: server only.
  *                           With it, every paid order is also sent to Meta from the server as a Purchase event.
  *   META_TEST_EVENT_CODE    optional: Events Manager → Test events code, to check server events before going live
@@ -94,8 +94,8 @@ export const config = {
   smtp: env.SMTP_HOST
     ? { host: env.SMTP_HOST.trim(), port: Number(env.SMTP_PORT || 587), user: (env.SMTP_USER || '').trim(), pass: env.SMTP_PASS || '' }
     : null,
-  mailFrom: env.MAIL_FROM || 'DocGen <no-reply@reynrel.in>',
-  supportEmail: env.SUPPORT_EMAIL || 'info.reynrel@gmail.com',
+  mailFrom: env.MAIL_FROM || 'DocGen <info.reyven@gmail.com>',
+  supportEmail: env.SUPPORT_EMAIL || 'info.reyven@gmail.com',
   /** Meta (Facebook / Instagram ads) Conversions API. The Pixel ID is public and set in Admin → Website. */
   meta: {
     capiToken: (env.META_CAPI_TOKEN || '').trim(),

@@ -77,9 +77,9 @@ ADS
 The free plan shows occasional ads: after your 20 free documents you can watch a short video to make one more, and a full-screen ad appears at most once a week. Premium has no ads.
 
 ALSO ON YOUR COMPUTER
-DocGen is also desktop software for Windows, macOS and Linux with the same documents and templates. Learn more and download a free trial at reynrel.in.
+DocGen is also desktop software for Windows, macOS and Linux with the same documents and templates. Learn more and download a free trial at docgen.reyven.in.
 
-Questions or ideas? Write to info.reynrel@gmail.com or visit reynrel.in/support — we reply within one working day.
+Questions or ideas? Write to info.reyven@gmail.com or visit docgen.reyven.in/support — we reply within one working day.
 ```
 
 Notes on the copy:
@@ -96,7 +96,7 @@ Notes on the copy:
 - **Tags** (Play Console → Store presence → Store settings → *Manage tags*; choose up to 5 that Play offers):
   *Invoicing*, *Billing*, *Accounting* (only if offered as a tag — the app is not full bookkeeping, so prefer the
   first two), *Small business*, *Receipts / Point of sale* if available. Pick from Play's list; do not invent tags.
-- **Contact details:** email `info.reynrel@gmail.com` (required), website `https://reynrel.in`, phone optional.
+- **Contact details:** email `info.reyven@gmail.com` (required), website `https://docgen.reyven.in`, phone optional.
 
 ## 5. Keywords and rationale
 
@@ -166,8 +166,8 @@ in the description).
 ## 9. Play Console checklist
 
 - [ ] **Store listing**: title, short and full description (above); icon; feature graphic; 7 screenshots in the order above.
-- [ ] **Contact details**: email `info.reynrel@gmail.com`, website `https://reynrel.in`.
-- [ ] **Privacy policy URL**: `https://reynrel.in/privacy-policy` (redirects to `https://reynrel.in/privacy`; either works).
+- [ ] **Contact details**: email `info.reyven@gmail.com`, website `https://docgen.reyven.in`.
+- [ ] **Privacy policy URL**: `https://docgen.reyven.in/privacy-policy` (redirects to `https://docgen.reyven.in/privacy`; either works).
 - [ ] **App access**: the app needs a free account (mobile number + PIN). Give reviewers a test account (mobile and
       PIN) in *App content → App access*, or explain that anyone can create one in the app.
 - [ ] **Ads**: *Contains ads* = **Yes** (AdMob, free plan only).
@@ -184,7 +184,7 @@ in the description).
     app (no SMS permission in the Play build).
   - Encryption in transit: Yes. Deletion: Yes (see below).
 - [ ] **Account deletion** (required for apps with accounts): in-app path + web URL
-      `https://reynrel.in/delete-account` (explains what is deleted and kept, and how long).
+      `https://docgen.reyven.in/delete-account` (explains what is deleted and kept, and how long).
 - [ ] **Target audience and content**: 18+ (business users); not directed at children. Content rating questionnaire
       (IARC): no violence etc. → expect "Everyone"/"3+".
 - [ ] **Financial features declaration** (App content): the app makes invoices and records payments; it does not

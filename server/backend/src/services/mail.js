@@ -74,7 +74,7 @@ function layout(paragraphs, buttons, highlight) {
   return `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#1f2937;max-width:560px">
 <p style="font-size:20px;font-weight:700;margin:0 0 18px"><span style="color:#224cc8">Doc</span><span style="color:#d8943e">Gen</span></p>
 ${box}${body}${cta}
-<p style="color:#6b7280;font-size:13px;margin-top:28px">Questions? Reply to this email or write to ${escapeHtml(config.supportEmail)}.<br>DocGen · a product of reynrel.in</p></div>`;
+<p style="color:#6b7280;font-size:13px;margin-top:28px">Questions? Reply to this email or write to ${escapeHtml(config.supportEmail)}.<br>DocGen · a product of Reyven Technologies</p></div>`;
 }
 
 export async function sendMail({ to, subject, paragraphs, button, buttons = button ? [button] : [], highlight = null, replyTo = config.supportEmail }) {

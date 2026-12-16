@@ -938,7 +938,7 @@ function OfferHeader() {
 function OfferFooter() {
   return (
     <footer className="offer-footer">
-      <span>© {new Date().getFullYear()} DocGen · a product of reynrel.in</span>
+      <span>© {new Date().getFullYear()} DocGen · a product of Reyven Technologies</span>
       <nav>
         {[
           ['/terms', 'Terms'],

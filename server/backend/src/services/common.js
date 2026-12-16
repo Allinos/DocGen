@@ -35,9 +35,9 @@ export const DEFAULT_APP_CONFIG = {
   configIntervalDays: 30,
   adPolicy: { minDaysBetweenAds: 15, maxPerMonth: 2, firstOpenDelayDays: 15 },
   defaultAdEnabled: true,
-  app: { latestVersion: '2.5.1', downloadUrl: '', message: '' },
+  app: { latestVersion: '3.8.7', downloadUrl: '', message: '' },
   help: {
-    youtubeChannel: 'https://www.youtube.com/@reynrel',
+    youtubeChannel: 'https://www.youtube.com/@FlowStack-India',
     videos: [],
   },
 };
@@ -129,7 +129,7 @@ export const DEFAULT_SITE = {
   metaPixel: { enabled: true, pixelId: '1641005901370085' },
   offer: { version: 2, enabled: true, regularPricePercent: 20, timerMinutes: 0, showBuyers: false, customers: '', rating: 0, ratingSource: '', reviews: [] },
   business: {
-    legalName: 'Reynrel',
+    legalName: 'Reyven Technologies',
     address: '',
     phone: '',
     hours: 'Monday to Saturday, 10:00 to 18:00 IST',
