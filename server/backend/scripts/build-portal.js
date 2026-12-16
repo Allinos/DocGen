@@ -15,7 +15,8 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PROJECTS = [
@@ -74,10 +75,36 @@ const newestOf = (p) => Math.max(newestSource(p.dir), ...(p.shared || []).filter
 const todo = PROJECTS.filter((p) => fs.existsSync(p.dir) && !(ifNeeded && upToDate(p)));
 if (!todo.length) process.exit(0);
 
-const vite = await import('vite');
+/**
+ * Vite as the project itself resolves it (frontend/ or mobile/ first, then server/), not whatever copy happens to
+ * be found next to this script: a stray or half-installed `vite` there has no build() and stops the build.
+ */
+async function loadVite(dir) {
+  const require = createRequire(path.join(dir, 'package.json'));
+  let file;
+  try {
+    file = require.resolve('vite');
+  } catch {
+    throw new Error(`Vite is not installed for ${path.relative(serverDir, dir)}.`);
+  }
+  const mod = await import(pathToFileURL(file).href);
+  const vite = typeof mod.build === 'function' ? mod : mod.default;
+  if (typeof vite?.build !== 'function') {
+    let version = '?';
+    try {
+      version = JSON.parse(fs.readFileSync(path.join(file.slice(0, file.lastIndexOf(`${path.sep}node_modules${path.sep}vite`) + `${path.sep}node_modules${path.sep}vite`.length), 'package.json'), 'utf8')).version;
+    } catch {
+      /* unknown */
+    }
+    throw new Error(`the Vite found at ${file} (version ${version}) cannot build; Node ${process.version}. Reinstall the packages (see below).`);
+  }
+  return vite;
+}
+
 for (const p of todo) {
   console.log(`Building the ${p.name}…`);
   try {
+    const vite = await loadVite(p.dir);
     await vite.build({ configFile: path.join(p.dir, 'vite.config.js'), logLevel: 'warn' });
     // The public pages as HTML on the server (outside dist/, so it is never served as a file).
     if (p.ssr) {
@@ -93,7 +120,9 @@ for (const p of todo) {
     if (ifNeeded && fs.existsSync(builtIndex(p))) {
       console.error('Serving the previous build instead. Run "npm install" and then "npm start" again to update it.\n');
     } else {
-      console.error(`Run "npm install" in ${serverDir}, then "npm start" again.\n`);
+      console.error(`Reinstall the packages in ${serverDir}:`);
+      console.error('  rm -rf node_modules backend/node_modules frontend/node_modules mobile/node_modules && npm ci');
+      console.error('then run "npm start" again. Vite 8 needs Node 20.19+ or 22.12+ (check with: node -v).\n');
       process.exit(1);
     }
   }
