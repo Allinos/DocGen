@@ -1,31 +1,121 @@
 /**
- * Homepage sections: what DocGen covers in numbers, "made for your business" tabs, the three steps to the first
- * invoice and the partner band. Only facts about the product itself — no customer counts or ratings.
+ * Homepage sections: what DocGen covers in numbers, "what DocGen does" in one picture, the three steps to the first
+ * invoice, "made for your business" tabs, the illustrated features and the partner band. Only facts about the
+ * product itself — no customer counts or ratings. The drawings are in components/Illustrations.jsx.
  */
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icons.jsx';
+import {
+  Connector,
+  DocThumb,
+  LedgerArt,
+  OfflineArt,
+  ReportsArt,
+  StepBusinessArt,
+  StepDevicesArt,
+  StepShareArt,
+  TaxArt,
+  TONES,
+} from '../../components/Illustrations.jsx';
+import { DOC_COUNT } from './Showcase.jsx';
 
-export const STATS = [
-  ['18', 'document types', 'Invoices, quotations, challans, receipts, notes…'],
-  ['10', 'invoice designs', 'With your logo, signature, bank and UPI QR'],
-  ['97', 'business letters', 'Offer letters, forwarding letters, notices…'],
-  ['30+', 'countries', 'GST, VAT or sales tax set up for you'],
-  ['0', 'internet needed', 'Works offline; your data stays on your device'],
+/** [icon, number, label, hint]; the document count follows the list in Showcase.jsx. */
+export const stats = () => [
+  ['file', String(DOC_COUNT), 'document types', 'Invoices, quotations, challans, receipts, notes…'],
+  ['printer', '10', 'invoice designs', 'With your logo, signature, bank and UPI QR'],
+  ['mail', '97', 'business letters', 'Offer letters, forwarding letters, notices…'],
+  ['globe', '30+', 'countries', 'GST, VAT or sales tax set up for you'],
+  ['offline', '0', 'internet needed', 'Works offline; your data stays on your device'],
 ];
 
 /** The numbers band under the hero. */
 export function StatStrip() {
   return (
     <section className="lp-section stat-strip" data-testid="stat-strip" aria-label="DocGen at a glance">
-      {STATS.map(([n, label, hint]) => (
+      {stats().map(([icon, n, label, hint]) => (
         <div key={label} className="stat">
+          <span className="stat-icon">
+            <Icon name={icon} size={18} />
+          </span>
           <strong>{n}</strong>
           <span className="stat-label">{label}</span>
           <span className="stat-hint">{hint}</span>
         </div>
       ))}
+    </section>
+  );
+}
+
+const INPUTS = [
+  ['home', 'Your business', 'Logo, tax number, bank and UPI'],
+  ['users', 'Customers & vendors', 'Name, address, phone, tax number'],
+  ['box', 'Products & services', 'Price, unit, HSN/SAC and tax rate'],
+];
+const AUTOMATIC = ['Tax worked out — GST, VAT or none', 'Totals and amount in words', 'Numbering for every series', 'Your design, logo and UPI QR'];
+const OUTPUTS = [
+  ['file', 'Professional documents', 'Print, save as PDF, WhatsApp or email'],
+  ['users', 'Who owes you', 'Paid, part-paid and due — with reminders'],
+  ['chart', 'Reports for your accountant', 'Monthly PDF, CSV and GST register'],
+];
+
+const ExplainItem = ([icon, title, text]) => (
+  <div className="explain-item" key={title}>
+    <span className="explain-icon">
+      <Icon name={icon} size={20} />
+    </span>
+    <div>
+      <strong>{title}</strong>
+      <span>{text}</span>
+    </div>
+  </div>
+);
+
+/** "What DocGen does", as one picture: what you add once → what DocGen does → what you get. */
+export function Explainer() {
+  return (
+    <section className="lp-section" id="what-it-does" data-testid="explainer">
+      <div className="lp-head">
+        <span className="lp-eyebrow">What DocGen does</span>
+        <h2 className="lp-title">You add a few details. DocGen does the rest.</h2>
+        <p className="lp-lead">
+          Save your business, customers and products once. After that every invoice, quotation or receipt takes a few clicks — the tax, totals and
+          layout are done for you.
+        </p>
+      </div>
+      <div className="explain">
+        <span className="explain-label in">You add once</span>
+        <span className="explain-label hub">DocGen, automatically</span>
+        <span className="explain-label out">You get</span>
+        <div className="explain-col in">{INPUTS.map(ExplainItem)}</div>
+        <div className="explain-link in">
+          <Connector dir="in" />
+          <span className="explain-down" aria-hidden="true">
+            ↓
+          </span>
+        </div>
+        <div className="explain-hub" data-testid="explainer-hub">
+          <span className="explain-logo">
+            <img src="/logo.png" alt="" width="52" height="52" />
+          </span>
+          <strong>DocGen does the work</strong>
+          <ul>
+            {AUTOMATIC.map((t) => (
+              <li key={t}>
+                <Icon name="check" size={16} strokeWidth={2.6} /> {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="explain-link out">
+          <Connector dir="out" />
+          <span className="explain-down" aria-hidden="true">
+            ↓
+          </span>
+        </div>
+        <div className="explain-col out">{OUTPUTS.map(ExplainItem)}</div>
+      </div>
     </section>
   );
 }
@@ -98,6 +188,8 @@ export const BUSINESS_TYPES = [
   },
 ];
 
+const DOC_TONES = [TONES.blue, TONES.orange, TONES.green, TONES.purple];
+
 /** "Made for your kind of business" — tabs by business type. */
 export function BusinessTypes() {
   const [active, setActive] = useState(BUSINESS_TYPES[0].id);
@@ -139,11 +231,14 @@ export function BusinessTypes() {
         </div>
         <div className="biz-docs">
           <span className="muted small">Documents you will use most</span>
-          {t.docs.map((d) => (
-            <span key={d} className="biz-doc">
-              <Icon name="file" size={16} /> {d}
-            </span>
-          ))}
+          <div className="biz-doc-grid">
+            {t.docs.map((d, i) => (
+              <span key={d} className="biz-doc">
+                <DocThumb tone={DOC_TONES[i % DOC_TONES.length]} kind={/Letter|Notice|Reminder/.test(d) ? 'letter' : /Receipt/.test(d) ? 'receipt' : 'bill'} />
+                {d}
+              </span>
+            ))}
+          </div>
           <a className="btn btn-primary" href="#pricing">
             Get DocGen
           </a>
@@ -154,9 +249,9 @@ export function BusinessTypes() {
 }
 
 const STEPS = [
-  ['download', 'Download or open the app', 'Windows, Mac, Android or iPhone. Install in a minute — or start with the free trial.'],
-  ['settings', 'Add your business once', 'Choose your country, add your logo, tax number and bank details. Taxes are set for you.'],
-  ['send', 'Send your first invoice', 'Pick a customer and products, choose a design, then print it, save a PDF or share it.'],
+  [StepDevicesArt, 'Download or open the app', 'Windows, Mac, Android or iPhone. Install in a minute — or start with the free trial.'],
+  [StepBusinessArt, 'Add your business once', 'Choose your country, add your logo, tax number and bank details. Taxes are set for you.'],
+  [StepShareArt, 'Send your first invoice', 'Pick a customer and products, choose a design, then print it, save a PDF or share it on WhatsApp.'],
 ];
 
 /** Three steps to the first invoice. */
@@ -168,22 +263,90 @@ export function HowItWorks() {
           <span className="lp-eyebrow">How it works</span>
           <h2 className="lp-title">Your first invoice in three steps</h2>
         </div>
-        <div className="partner-steps">
-          {STEPS.map(([icon, title, text], i) => (
-            <div className="card partner-step" key={title}>
-              <span className="partner-step-no">{i + 1}</span>
-              <Icon name={icon} size={22} />
-              <strong>{title}</strong>
-              <p className="muted">{text}</p>
-            </div>
+        <ol className="steps-art">
+          {STEPS.map(([Art, title, text], i) => (
+            <li className="step-art" key={title}>
+              <div className="step-art-pic">
+                <Art />
+              </div>
+              <div className="step-art-text">
+                <span className="step-art-no">{i + 1}</span>
+                <div>
+                  <strong>{title}</strong>
+                  <p className="muted">{text}</p>
+                </div>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
         <div className="hero-cta" style={{ justifyContent: 'center', marginTop: 28 }}>
           <Link className="btn btn-lg" to="/free-download" data-testid="how-free-download">
             <Icon name="download" size={18} /> Try it free
           </Link>
         </div>
       </section>
+    </div>
+  );
+}
+
+const SHOWCASE = [
+  {
+    id: 'tax',
+    Art: TaxArt,
+    icon: 'rupee',
+    title: 'Tax worked out for you',
+    text: 'GST in India, VAT or sales tax in 30+ countries — or a simple bill with no tax at all. DocGen picks the right tax and adds it up.',
+    points: ['CGST + SGST or IGST, chosen from the buyer’s state', 'HSN/SAC codes and the tax summary on every invoice', 'Totals, round-off and the amount in words'],
+  },
+  {
+    id: 'ledger',
+    Art: LedgerArt,
+    icon: 'users',
+    title: 'Know who owes you',
+    text: "Mark each bill paid, part-paid or on credit. Every customer and supplier gets a simple ledger: I'll get and I'll give — no accounting to learn.",
+    points: ['Record a payment in two taps — the oldest bills are cleared first', 'Send a reminder with a due date by WhatsApp or SMS', 'Filter the ledger by date, see the running balance'],
+  },
+  {
+    id: 'offline',
+    Art: OfflineArt,
+    icon: 'shield',
+    title: 'Works offline. Your data stays with you.',
+    text: 'Make bills when the network is down. Your documents, customers and prices are kept on your own computer or phone — never uploaded.',
+    points: ['No internet needed to make documents', 'Back up to a file whenever you like', 'One license for your computer and your phone'],
+  },
+  {
+    id: 'reports',
+    Art: ReportsArt,
+    icon: 'chart',
+    title: 'Reports for your accountant',
+    text: 'See your sales month by month, and send the whole month to your CA in a click.',
+    points: ['All documents of a month as one PDF', 'A CSV list for Excel', 'The GST sales register for your returns'],
+  },
+];
+
+/** The main features, each with its picture (alternating sides). */
+export function FeatureShowcase() {
+  return (
+    <div className="showcase" data-testid="feature-showcase">
+      {SHOWCASE.map(({ id, Art, icon, title, text, points }, i) => (
+        <div key={id} className={`showcase-row ${i % 2 ? 'reverse' : ''}`} data-testid={`showcase-${id}`}>
+          <div className="showcase-text">
+            <span className="frow-icon">
+              <Icon name={icon} size={20} />
+            </span>
+            <h3>{title}</h3>
+            <p>{text}</p>
+            <ul className="frow-points">
+              {points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="showcase-art">
+            <Art />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

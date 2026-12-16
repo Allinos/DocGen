@@ -165,7 +165,18 @@ The browser (and the apps) can never create a license, choose an amount or exten
    and upload it (step 4).
 6. **Prices & website**: Admin → Products & pricing (default DocGen: 1 year ₹1,250, 2 years ₹2,250,
    5 years ₹4,999; 1 computer, 2 phones — add or change durations and prices there) and
-   Admin → Website (headline, screenshots, up to two YouTube/Vimeo videos). The website shows one
+   Admin → Website (headline, screenshots, up to two YouTube/Vimeo videos). **Home page, pictures first**: a
+   visitor should see what DocGen does before reading about it. The hero is a drawing of a GST invoice being
+   made (saved customer and products → tax added → the invoice, shared on WhatsApp); then the numbers band,
+   *What DocGen does* in one picture (what you add once → what DocGen does automatically → what you get), the
+   three steps each with its picture, the saved customer / product pickers, one sale as document pictures
+   (quotation → sales order → challan → invoice → receipt) above the 20 document types, five of the ten real
+   invoice designs ("See all 10 designs"), four illustrated features (tax, who owes you, offline, reports) and
+   the smaller ones, the business-type tabs with document thumbnails, the intro video, then pricing, the apps,
+   the comparison and the FAQ. The drawings are inline SVG in `frontend/src/components/Illustrations.jsx` (no
+   image downloads; the motion stops for visitors who ask for reduced motion). The default screenshots in
+   `frontend/public/screenshots/` (dashboard, invoice, documents) are taken from the real desktop app by
+   `document-generator/e2e/site-shots.mjs`. The website shows one
    pricing card per duration, each with its own plan name, duration, price and details (plan name:
    the optional name you give the price, e.g. *Premium*, otherwise Standard / Plus / Premium from short to
    long; the lowest price per year is marked *Best value*; one price = one card), a comparison of
@@ -189,18 +200,17 @@ The browser (and the apps) can never create a license, choose an amount or exten
    when opened. Measured on a simulated slow-4G phone (local server): headline and price visible in about
    1 second, the whole app ready in about 2.3 seconds, about 300 KB transferred.
    **Intro video**: Admin → Website → *Intro video* (default `https://www.youtube.com/watch?v=qycjuev523o`) is
-   shown on the landing page (right after the hero, followed by "Stop entering the same details" and the 18
-   document types) and on the offer page; embedded from youtube-nocookie.com. Empty = not shown.
+   shown on the landing page (after the features and the business-type tabs) and on the offer page; embedded from youtube-nocookie.com. Empty = not shown.
    **Offer page for ads** (`/offer`, e.g. `https://docgen.reyven.in/offer`): a short, separate sales
    page for Facebook / Instagram ads. It is not linked anywhere on the website, has no website menu and is
    kept out of search engines (`X-Robots-Tag: noindex` + a robots meta tag). It says what the ads say and
    tells one story, top to bottom: the hero ("Create invoices, quotations & business documents in under a
-   minute", saved customers / vendors / products, GST & Non-GST · 18 document types, "Start with 1 year —
+   minute", saved customers / vendors / products, GST & Non-GST · 20 document types, "Start with 1 year —
    ₹1,250 · one-time payment · no auto-renewal · 7-day refund policy", **Download – ₹1,250** and
    **▶ Watch demo video** — it scrolls to the YouTube intro video and starts it) next to a 25-second recording of the real app (Quotation → saved customer →
    saved products → GST worked out → saved; `demo.mp4` H.264 + `demo.webm`, about 350 KB, muted, plays
    while on screen) → "Stop entering the same details again and again" (saved customer / product pickers)
-   → "Still doing this by hand?" → the 18 document types → **Before vs. after** with a typical-time bar
+   → "Still doing this by hand?" → the 20 document types → **Before vs. after** with a typical-time bar
    chart → the editor with its live preview → the four invoice templates → Document Manager and getting
    paid (UPI QR, A5 receipt, Save as PDF on the phone) → reviews and guarantees → FAQ (10 questions, incl.
    "What happens after I pay?") → plans and the payment form (with the 3 steps after payment). The
@@ -355,7 +365,7 @@ Screen*; `/mobile` explains it with screenshots, a QR code, the install button a
 with pictures (`/mobile#android`, images in `frontend/public/install/`).
 
 - **Same features as the desktop app.** The mobile build imports the desktop app's own code from
-  `document-generator/src` (see `mobile/vite.config.js`): all 18 document types, the 4 templates and renderer
+  `document-generator/src` (see `mobile/vite.config.js`): all 20 document types, the 4 templates and renderer
   (Professional, Standard, Modern, Simple), the GST/decimal engine, numbering formats, amount in words,
   HSN summary, UPI QR code and the document services. Only the screens are phone-specific (bottom tabs Dashboard ·
   Documents · Products · Settings). The desktop app itself is not changed. Because of this, build the server from

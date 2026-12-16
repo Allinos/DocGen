@@ -167,8 +167,29 @@ try {
   const compare = (await page.getByTestId('comparison').textContent()).replace(/\s+/g, ' ');
   check(compare.includes('DocGen Desktop') && compare.includes('DocGen Mobile'), 'comparison table includes DocGen Desktop and DocGen Mobile');
   check(compare.includes('10 templates') && compare.includes("I'll get"), 'comparison: 10 templates and payments with I\'ll get / I\'ll give (version 3.8.7)');
-  check(/10 professional templates[\s\S]*Payments & dues[\s\S]*Customers & vendors/.test(await page.locator('#features').textContent()), 'features: 10 templates, payments & dues, customers & vendors');
-  check((await page.getByTestId('stat-strip').textContent()).includes('document types') && (await page.getByTestId('hero-free-download').getAttribute('href')) === '/free-download',
+  {
+    const features = (await page.locator('#features').textContent()).replace(/\s+/g, ' ');
+    check((await page.getByTestId('feature-showcase').locator('svg.ill').count()) === 4 && ['Tax worked out for you', 'Know who owes you', 'Works offline', 'Reports for your accountant'].every((t) => features.includes(t)),
+      'features: four illustrated rows — tax worked out, who owes you, offline, reports for the accountant');
+    check(/10 professional designs[\s\S]*Customers & vendors[\s\S]*One-time payment/.test(features) && features.includes("I'll get"), 'features: 10 designs, customers & vendors, one-time payment, I\'ll get / I\'ll give');
+  }
+  {
+    const hero = page.getByTestId('hero-illustration');
+    check((await hero.getAttribute('aria-label')).includes('tax invoice') && (await hero.textContent()).includes('₹75,520') && (await hero.textContent()).includes('Shared on WhatsApp'),
+      'hero: a drawing of a GST invoice being made (₹64,000 + CGST 9% + SGST 9% = ₹75,520) and shared on WhatsApp');
+    const explain = (await page.getByTestId('explainer').textContent()).replace(/\s+/g, ' ');
+    check((await page.getByTestId('explainer').locator('.explain-item').count()) === 6 && ['You add once', 'Your business', 'DocGen does the work', 'Tax worked out', 'You get', 'Who owes you', 'Reports for your accountant'].every((t) => explain.includes(t)),
+      'homepage: "What DocGen does" in one picture — what you add once → what DocGen does → what you get');
+    check((await page.getByTestId('how-it-works').locator('svg.ill').count()) === 3, 'homepage: each of the three steps has its picture');
+    const flow = (await page.getByTestId('doc-flow').textContent()).replace(/\s+/g, ' ');
+    check(/Quotation.*Sales Order.*Delivery Challan.*Tax Invoice.*Payment Receipt/.test(flow) && (await page.getByTestId('doc-flow').locator('.doc-thumb').count()) === 5,
+      'homepage: one sale as pictures — quotation → sales order → challan → invoice → receipt');
+    const tpl = page.getByTestId('offer-templates');
+    check((await tpl.locator('img').count()) === 5, 'homepage: five real invoice designs first');
+    await page.getByTestId('templates-all').click();
+    check((await tpl.locator('img').count()) === 10 && (await page.getByTestId('templates-all').count()) === 0, '"See all 10 designs" shows the other five');
+  }
+  check((await page.getByTestId('stat-strip').textContent()).includes('20document types') && (await page.getByTestId('hero-free-download').getAttribute('href')) === '/free-download',
     'homepage: numbers band and a "Free trial download" link in the hero');
   await page.getByTestId('biz-tab-wholesale').click();
   check((await page.getByTestId('biz-panel').textContent()).includes('Delivery Challan') && (await page.getByTestId('biz-tab-wholesale').getAttribute('aria-selected')) === 'true',
@@ -602,7 +623,7 @@ try {
   const h1 = await ad.locator('h1').textContent();
   check(h1.includes('invoices, quotations') && h1.includes('business documents'), `hero matches the ads: "${h1}"`);
   const points = await ad.getByTestId('offer-points').textContent();
-  check(['GST & Non-GST', '18 document types', 'Saved customers & products', 'Easy document management'].every((t) => points.includes(t)), 'hero points: GST & Non-GST · 18 document types · saved customers & products · document management');
+  check(['GST & Non-GST', '20 document types', 'Saved customers & products', 'Easy document management'].every((t) => points.includes(t)), 'hero points: GST & Non-GST · 20 document types · saved customers & products · document management');
   const start = ad.getByTestId('offer-start');
   await adShot('03a-offer-open');
   const startText = (await start.textContent()).replace(/\s+/g, ' ');
@@ -630,7 +651,7 @@ try {
   check((await ad.getByTestId('offer-saved').textContent()).includes('Stop entering the same details again and again') && (await ad.getByTestId('offer-saved').locator('img').count()) === 2,
     'right under the hero: "Stop entering the same details again and again" with the saved customer / product pickers');
   const types = await ad.getByTestId('offer-doc-types').textContent();
-  check(types.includes('18 business documents') && ['Tax Invoice', 'Quotation', 'Delivery Challan', 'Purchase Order', 'Payment Receipt', 'Job / Service Completion'].every((t) => types.includes(t)), 'all 18 document types listed');
+  check(types.includes('20 business documents') && ['Tax Invoice', 'Non-Tax Bill', 'Quotation', 'Delivery Challan', 'Proof of Delivery', 'Purchase Order', 'Payment Receipt', 'Job / Service Completion'].every((t) => types.includes(t)), 'all 20 document types listed');
   check((await ad.getByTestId('offer-templates').locator('img').count()) === 10, 'ten invoice templates shown with real invoices');
   const tplSrcs = await ad.getByTestId('offer-templates').locator('img').evaluateAll((imgs) => imgs.map((i) => i.src));
   const tplOk = await Promise.all(tplSrcs.map((src) => fetch(src).then((r) => r.ok && /image/.test(r.headers.get('content-type') || ''))));
@@ -859,7 +880,7 @@ try {
   await page2.getByTestId('videos').waitFor();
   check((await page2.getByTestId('intro-video').locator('iframe').getAttribute('src')).startsWith('https://www.youtube-nocookie.com/embed/qycjuev523o')
     && (await page2.getByTestId('offer-saved').count()) === 1 && (await page2.getByTestId('offer-doc-types').count()) === 1,
-    'website: the DocGen YouTube video, saved customers & products and the 18 document types');
+    'website: the DocGen YouTube video, saved customers & products and the 20 document types');
   await page2.getByTestId('android-get').waitFor();
   check((await page2.getByTestId('android-get').getAttribute('href')) === 'https://play.google.com/store/apps/details?id=in.reynrel.docgen' && (await page2.getByTestId('android-get').textContent()).includes('Get it on Google Play'),
     'Admin → Website → DocGen for Android: the home page shows "Get it on Google Play" with that link');

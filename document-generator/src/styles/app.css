@@ -3635,6 +3635,26 @@ div.folder-item {
 .viewer .editor-title h1 {
   flex-shrink: 0;
 }
+/* Number and status keep their room; when the window is too narrow for every button, the buttons wrap to a
+   second line instead of sliding under the status. */
+.viewer .editor-title {
+  flex: 0 0 auto;
+}
+.viewer .editor-actions {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* With the sidebar open the bar is narrower than the window: Edit, Print and Receipt show their icon only. */
+.viewer .editor-bar {
+  container-type: inline-size;
+}
+@container (max-width: 1120px) {
+  .viewer .editor-actions .btn:not(.btn-primary):not(.btn-danger-outline) > span.hide-sm {
+    display: none;
+  }
+}
 .viewer .editor-title > .muted {
   white-space: nowrap;
 }

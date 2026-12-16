@@ -21,7 +21,7 @@ import { SUPPORT_EMAIL } from '../../constants.js';
 import { CheckoutForm, PurchaseSuccess } from './Checkout.jsx';
 import { licenseLength, period, planBadge, planCards, planMath, recommendedPlan } from './ProductPage.jsx';
 import { saleParams, track } from '../../pixel.js';
-import { DOC_COUNT, DOC_GROUPS, DocTypes, IMG, IntroVideo, SavedOnce } from './Showcase.jsx';
+import { DOC_COUNT, DOC_GROUPS, DocTypes, IMG, IntroVideo, SavedOnce, Templates } from './Showcase.jsx';
 
 const KEY_ENDS = 'docgen.offer.ends';
 
@@ -401,43 +401,6 @@ function BeforeAfter() {
         <p className="time-note">
           20 documents a day? That is about <b>1 hour 20 minutes saved every day.</b>
         </p>
-      </div>
-    </section>
-  );
-}
-
-const TEMPLATE_SHOTS = [
-  ['invoice-professional', 'Professional', 'Full GST layout'],
-  ['invoice-modern', 'Modern', 'Clean, your brand colour'],
-  ['invoice-standard', 'Standard', 'Compact and boxed'],
-  ['invoice-simple', 'Simple', 'Black & white'],
-  ['invoice-gst-classic', 'GST Classic', 'Boxed GST, tax summary'],
-  ['invoice-b2b', 'Corporate B2B', 'Brand-colour header'],
-  ['invoice-retail', 'Retail', 'Counter bill for shops'],
-  ['invoice-bold', 'Bold', 'Strong header and total'],
-  ['invoice-elegant', 'Elegant', 'Serif, for services'],
-  ['invoice-compact', 'Compact', 'Long bills, fewer pages'],
-];
-
-function Templates() {
-  return (
-    <section className="offer-section" data-testid="offer-templates">
-      <h2>Real documents made with DocGen</h2>
-      <p className="offer-sub">
-        Ten ready-made designs — for GST, B2B, retail and everyday bills — with your logo, GSTIN, bank details and UPI QR code. Print on A4 or A5, or save as PDF.
-      </p>
-      <div className="tpl-grid">
-        {TEMPLATE_SHOTS.map(([img, name, note]) => (
-          <figure key={img} className="tpl">
-            <div className="tpl-paper">
-              <img src={IMG(img)} alt={`${name} invoice template`} width="900" height="1273" loading="lazy" />
-            </div>
-            <figcaption>
-              <strong>{name}</strong>
-              <span>{note}</span>
-            </figcaption>
-          </figure>
-        ))}
       </div>
     </section>
   );

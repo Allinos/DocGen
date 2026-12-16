@@ -1,6 +1,8 @@
 /**
  * Public product page: what DocGen is, what it looks like, price cards per license duration, DocGen Mobile,
- * comparison and a short FAQ. Also the numbers band, business-type tabs, three steps and the partner band (HomeSections.jsx), and the intro video, saved customers / products and the 18 document types (Showcase.jsx). Headline, screenshots and videos come from Admin → Website; prices from Admin → Products.
+ * comparison and a short FAQ. Pictures first: the hero drawing, "what DocGen does" in one picture, the three steps,
+ * the document chain, the ten real invoice designs and the illustrated features (HomeSections.jsx, Showcase.jsx,
+ * components/Illustrations.jsx). Headline, screenshots and videos come from Admin → Website; prices from Admin → Products.
  */
 
 import { useState } from 'react';
@@ -11,21 +13,20 @@ import Icon from '../../components/Icons.jsx';
 import CountryPicker, { payMethods, useCountrySite } from '../../components/CountryPicker.jsx';
 import { SiteFooter, SiteHeader } from '../../App.jsx';
 import { ProblemSection } from './Pitch.jsx';
-import { DocTypes, IntroVideo, SavedOnce } from './Showcase.jsx';
+import { DocTypes, IntroVideo, SavedOnce, Templates } from './Showcase.jsx';
 import { AndroidAppSection } from './AndroidApp.jsx';
-import { BusinessTypes, HowItWorks, PartnerBand, StatStrip } from './HomeSections.jsx';
+import { BusinessTypes, Explainer, FeatureShowcase, HowItWorks, PartnerBand, StatStrip } from './HomeSections.jsx';
+import { HeroScene } from '../../components/Illustrations.jsx';
 import ARTICLE_INDEX from 'virtual:article-index';
 
-const FEATURES = [
-  ['file', 'GST invoices in a minute', 'Tax invoices, quotations, challans, credit notes, receipts and more — HSN, CGST, SGST and IGST worked out for you.'],
-  ['printer', '10 professional templates', 'Professional, Standard, Modern and Simple, plus GST Classic, Corporate B2B, Retail, Bold, Elegant and Compact — with your logo, signature, bank details and UPI QR code.'],
-  ['phone', 'Computer and phone', 'Use DocGen on Windows, Mac and Android or iPhone with one license, with the same templates on both — or start free with the Android app.'],
-  ['monitor', 'Works offline', 'No internet needed to create documents. Your business data stays on your device — never uploaded.'],
-  ['box', 'Everything in one place', 'Find any document instantly, track it from draft to paid, and reuse saved customers and products.'],
-  ['card', 'Payments & dues', "Mark each bill paid in full, part-paid or on credit. Record a payment in two taps and the oldest bills are cleared first."],
-  ['users', 'Customers & vendors', "Every customer and supplier in one list, with a running ledger: I'll get from customers, I'll give to suppliers. Filter it by date and send payment reminders."],
-  ['chart', 'Reports for your accountant', 'Download a month of documents as one PDF, a CSV list or the GST sales register in a click.'],
-  ['rupee', 'One-time payment', 'Pay once for 1, 2 or 5 years. No monthly fees, no per-invoice costs.'],
+/** Smaller features under the illustrated ones (FeatureShowcase): one line each. */
+const MORE_FEATURES = [
+  ['printer', '10 professional designs', 'With your logo, signature, bank details and UPI QR code.'],
+  ['phone', 'Computer and phone', 'Windows, Mac, Android and iPhone — one license, the same designs.'],
+  ['box', 'Everything in one place', 'Find any document in seconds and track it from draft to paid.'],
+  ['mail', '97 business letters', 'Offer, forwarding and authorisation letters, notices and more (desktop).'],
+  ['users', 'Customers & vendors', 'Saved once, picked by typing two letters — address and tax number fill in.'],
+  ['rupee', 'One-time payment', 'Pay once for the period you choose. No monthly fees, no per-invoice costs.'],
 ];
 
 const FAQ = [
@@ -463,48 +464,57 @@ export default function ProductPage() {
                 </span>
               </div>
             </div>
-            <div className="hero-visual">
-              {shots[0] && <AppFrame src={shots[0].url} alt={shots[0].caption || 'DocGen'} eager />}
-              {data.mobileAvailable && <img className="hero-phone" src="/screenshots/mobile-dashboard.png" alt="DocGen Mobile dashboard on a phone" width="780" height="1688" />}
+            <div className="hero-visual hero-art">
+              <HeroScene />
             </div>
           </section>
         </div>
 
         <StatStrip />
 
-        <BusinessTypes />
+        <Explainer />
 
         <HowItWorks />
 
-        <div className="lp-band">
-          <IntroVideo url={site.introVideo} sub="A short look at DocGen: invoices, quotations and more from saved customers and products." />
-        </div>
-
         <SavedOnce />
 
-        {site.showProblems !== false && <ProblemSection />}
+        <div className="lp-band">
+          <DocTypes flow />
+        </div>
 
-        <DocTypes />
+        <Templates first={5} title="Ten designs. Real documents made with DocGen." />
 
         <div className="lp-band">
           <section className="lp-section" id="features">
             <div className="lp-head">
               <span className="lp-eyebrow">Features</span>
               <h2 className="lp-title">Simple, professional, ready in minutes</h2>
+              <p className="lp-lead">The things a small business does every day — made quick, correct and easy to follow up.</p>
             </div>
-            <div className="features">
-              {FEATURES.map(([icon, title, text]) => (
-                <div key={title} className="feature">
+            <FeatureShowcase />
+            <div className="more-features" data-testid="more-features">
+              {MORE_FEATURES.map(([icon, title, text]) => (
+                <div key={title} className="more-feature">
                   <span className="feature-icon">
-                    <Icon name={icon} size={20} />
+                    <Icon name={icon} size={18} />
                   </span>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
                 </div>
               ))}
             </div>
           </section>
         </div>
+
+        <BusinessTypes />
+
+        <div className="lp-band">
+          <IntroVideo url={site.introVideo} sub="A short look at DocGen: invoices, quotations and more from saved customers and products." />
+        </div>
+
+        {site.showProblems !== false && <ProblemSection />}
 
         <Screenshots shots={shots} />
 
