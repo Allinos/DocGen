@@ -464,7 +464,7 @@ export function AboutSection() {
           license with an anonymous device ID — never business data.
         </p>
       </div>
-      <p className="center small muted">a product of Reyven Technologies</p>
+      <p className="center small muted">a product of reyven.in</p>
     </div>
   );
 }

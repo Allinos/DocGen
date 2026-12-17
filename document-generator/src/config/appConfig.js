@@ -9,7 +9,7 @@ export const APP_CONFIG = {
   appName: 'DocGen',
   tagline: 'Create. Manage. Grow.',
   iconUrl: '/brand-icon.png',
-  company: 'Reyven Technologies',
+  company: 'reyven.in',
   companyUrl: 'https://reyven.in',
   website: 'https://reyven.in',
   supportEmail: 'info.reyven@gmail.com',

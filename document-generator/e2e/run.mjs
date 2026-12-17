@@ -6,7 +6,7 @@
  * unless noted):
  *   1  first launch: 4-step setup (country, business, template, activate) → skip (15-day trial)
  *   2  remote configuration + HTML ad (sandboxed) + anonymous ad counters
- *   3  UI: sidebar collapse, branding, Reyven Technologies link, Help & Support (server videos)
+ *   3  UI: sidebar collapse, branding, reyven.in link, Help & Support (server videos)
  *   4  Professional GST invoice: GSTIN → state code, IGST, units, extra fields
  *   5  preview actions: Download PDF, template switcher (4 featured + 6 more templates), history
  *   6  Document Manager: status quick-edit (pencil), filters, cancel invoice (reason, kept)
@@ -465,7 +465,7 @@ async function main() {
     section('3. Layout, branding and Help & Support');
     const brand = await exec('return document.querySelector(".brand").innerText');
     check(brand.includes('DocGen') && brand.includes('Create. Manage. Grow.'), 'sidebar brand name and tagline');
-    check((await textOf('[data-testid="company-link"]')).includes('Reyven Technologies') && (await bodyText()).includes('A product of'), '"A product of Reyven Technologies" in the sidebar');
+    check((await textOf('[data-testid="company-link"]')).includes('reyven.in') && (await bodyText()).includes('A product of'), '"A product of reyven.in" in the sidebar');
     const wordmark = await exec('const d=document.querySelector(".sidebar .brand-doc"), g=document.querySelector(".sidebar .brand-gen"); return [d.textContent, getComputedStyle(d).color, g.textContent, getComputedStyle(g).color]');
     check(wordmark.join('|') === 'Doc|rgb(34, 76, 200)|Gen|rgb(216, 148, 62)', `name in brand colours: Doc blue, Gen orange (${wordmark.join(' ')})`);
     const logo = await exec('const i=document.querySelector(".sidebar img.brand-mark"); return [i.getAttribute("src"), i.naturalWidth, i.naturalHeight, Math.round(i.getBoundingClientRect().width), Math.round(i.getBoundingClientRect().height)]');
@@ -1430,7 +1430,7 @@ async function main() {
     await find('[data-testid="free-docs-notice"]');
     await clickCss('[data-testid="free-docs-continue"]');
     await find('[data-testid="ad-popup"]', 15000);
-    check((await textOf('[data-testid="ad-popup"]')).includes('Billing & inventory software'), 'built-in Reyven Technologies ad after ~15 days offline');
+    check((await textOf('[data-testid="ad-popup"]')).includes('Billing & inventory software'), 'built-in reyven.in ad after ~15 days offline');
     check(await exec('const i=document.querySelector("[data-testid=ad-popup] .ad-image"); return !!i && i.complete && i.naturalWidth > 0'), 'built-in ad picture loads offline (bundled)');
     await shot('18-default-ad');
     await clickCss('[data-testid="ad-close"]');
