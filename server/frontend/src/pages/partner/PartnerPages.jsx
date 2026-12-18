@@ -93,19 +93,6 @@ const BENEFITS = [
   ['shield', 'Clear, fair rules', 'One partner per customer, refunds handled openly, and terms you can read before you join.'],
 ];
 
-const FAQ = [
-  ['Does it cost anything to join?', 'No. Joining the DocGen Partner Programme is free.'],
-  [
-    'How much commission do I earn?',
-    'A percentage of every payment made by the customers you refer, including their renewals. Your percentage is agreed when you are approved and shown in your dashboard.',
-  ],
-  ['When do I get paid?', `Commissions are approved ${HOLD_DAYS} days after the sale (after the refund period) and paid monthly by bank transfer or UPI, once your balance is at least ₹${PAYOUT_MINIMUM}.`],
-  ['How do you know a customer came from me?', 'Your link carries your code. We remember it for 30 days on the visitor’s device and save it on our server when they register or buy.'],
-  ['What if a customer asks for a refund?', 'The commission for a refunded payment is reversed. If it was already paid, it is deducted from your next payout.'],
-  ['Can I see my results?', 'Yes. Your dashboard shows clicks, registrations, sales and commissions — with the last 30 days day by day — on your phone or computer.'],
-  ['Do I need to sell or install anything myself?', 'No. Share your link; the customer buys online and gets the license by email. If you also install DocGen for them, that is up to you.'],
-];
-
 /** An example only: the partner's real percentage is agreed on approval. */
 const EXAMPLE_RATE = 10;
 
@@ -298,26 +285,13 @@ export function PartnersPage() {
           </section>
         </div>
 
-        <section className="lp-section">
-          <h2 className="lp-title">Questions</h2>
-          <div className="faq">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="faq-item">
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-          <p className="muted" style={{ marginTop: 16 }}>
-            Read the full <Link to="/partner-terms">Partner Terms &amp; Conditions</Link>.
-          </p>
-        </section>
-
         {!signedIn && (
           <section className="lp-section partner-final" data-testid="partner-final">
             <div>
               <h2 className="lp-title">Ready to start earning?</h2>
-              <p className="lp-lead">Apply in two minutes. Questions first? <Link to="/contact">Contact us</Link>.</p>
+              <p className="lp-lead">Apply in two minutes. Questions first? <Link to="/contact">Contact us</Link> or read the{' '}
+                <Link to="/partner-terms">Partner Terms</Link>.
+              </p>
               <div className="hero-cta">
                 <Link className="btn btn-primary btn-lg" to="/partners/apply">
                   Apply now
