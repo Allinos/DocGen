@@ -28,3 +28,6 @@ export const SITE_URL = 'https://docgen.reyven.in';
 
 /** DocGen for Android on Google Play (applicationId in android-app/android/app/build.gradle.kts). */
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=in.reynrel.docgen';
+
+/** reyven.in's own Partner Programme (the company behind DocGen): the "Apply at reyven.in" buttons on /partners. */
+export const REYVEN_PARTNERS_URL = 'https://reyven.in/partners';

@@ -808,3 +808,170 @@ export function Connector({ dir = 'in' }) {
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ partner programme */
+
+/**
+ * The partnership in one picture: you share your link → businesses buy DocGen → your commission, paid monthly.
+ * No amounts: the partner's percentage is agreed on approval.
+ */
+export function PartnerScene() {
+  const shop = (y, icon, tone, soft, name, note) => (
+    <g>
+      <rect x="330" y={y} width="176" height="64" rx="12" fill="#fff" filter="url(#ill-pt-sh)" />
+      <rect x="342" y={y + 12} width="40" height="40" rx="10" fill={soft} />
+      <Ico name={icon} x={351} y={y + 21} size={22} c={tone} />
+      <T x={392} y={y + 29} s={12} w={750}>
+        {name}
+      </T>
+      <T x={392} y={y + 45} s={9.5} c={C.muted}>
+        {note}
+      </T>
+      <Tick x={490} y={y + 32} r={8} />
+    </g>
+  );
+  const badge = (x, y, n) => (
+    <g>
+      <circle cx={x} cy={y} r="11" fill={C.blue} stroke="#fff" strokeWidth="2.5" />
+      <T x={x} y={y + 4} s={11} w={800} c="#fff" a="middle">
+        {n}
+      </T>
+    </g>
+  );
+  const bars = [26, 34, 30, 46, 52, 64, 78];
+  return (
+    <svg className="ill ill-partner" viewBox="0 0 520 400" role="img" aria-label="You share your DocGen link, businesses buy DocGen and you earn a commission, paid monthly" data-testid="partner-illustration">
+      <defs>
+        <Shadow id="ill-pt-sh" dy={8} blur={10} o={0.12} />
+        <linearGradient id="ill-pt-g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={C.green} />
+          <stop offset="1" stopColor="#34d399" />
+        </linearGradient>
+      </defs>
+
+      {/* 1 → shops */}
+      {['M232 92C282 92 284 52 330 52', 'M232 104C282 104 284 144 330 144', 'M232 116C278 116 270 236 330 236'].map((d) => (
+        <path key={d} className="ill-dash" d={d} fill="none" stroke={C.blue} strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round" />
+      ))}
+      {/* shops → 3 */}
+      <path className="ill-dash" d="M418 270V318H274" fill="none" stroke={C.green} strokeWidth="2.2" strokeDasharray="4 6" strokeLinecap="round" />
+
+      {/* you */}
+      <rect x="20" y="24" width="212" height="164" rx="16" fill="#fff" filter="url(#ill-pt-sh)" />
+      <circle cx="56" cy="62" r="20" fill={C.blueSoft} />
+      <Ico name="user" x={45} y={51} size={22} />
+      <T x={86} y={58} s={14} w={800}>
+        You
+      </T>
+      <T x={86} y={75} s={10} c={C.muted}>
+        DocGen Partner
+      </T>
+      <T x={36} y={106} s={9} w={700} c={C.muted} letterSpacing=".06em">
+        YOUR LINK
+      </T>
+      <rect x="36" y="113" width="180" height="26" rx="8" fill={C.blueSoft} />
+      <Ico name="link" x={44} y={119} size={14} />
+      <T x={64} y={130} s={10} w={650} c={C.blue}>
+        docgen.reyven.in/r/YOU123
+      </T>
+      <circle cx="50" cy="161" r="12" fill={C.wa} />
+      <Ico name="chat" x={43} y={154} size={14} c="#fff" sw={2.1} />
+      <circle cx="80" cy="161" r="12" fill={C.orangeSoft} />
+      <Ico name="mail" x={73} y={154} size={14} c={C.orange} />
+      <circle cx="110" cy="161" r="12" fill={C.blueSoft} />
+      <Ico name="share" x={103} y={154} size={14} />
+      <T x={130} y={165} s={10.5} w={650} c={C.ink2}>
+        Share anywhere
+      </T>
+
+      {shop(20, 'box', C.orange, C.orangeSoft, 'Kirana store', 'Bought DocGen')}
+      {shop(112, 'chart', C.blue, C.blueSoft, 'CA office', 'Bought DocGen')}
+      {shop(204, 'phone', C.purple, '#f1eafd', 'Mobile shop', 'Renewed this year')}
+
+      {/* your commission */}
+      <rect x="20" y="226" width="254" height="156" rx="16" fill="#fff" filter="url(#ill-pt-sh)" />
+      <circle cx="50" cy="256" r="15" fill={C.greenSoft} />
+      <Ico name="rupee" x={41} y={247} size={18} c={C.green} />
+      <T x={74} y={252} s={12.5} w={800}>
+        Your commission
+      </T>
+      <T x={74} y={267} s={9.5} c={C.muted}>
+        Sales and renewals · last 30 days
+      </T>
+      {bars.map((h, i) => (
+        <rect key={i} x={40 + i * 30} y={350 - h} width="18" height={h} rx="4" fill={i === bars.length - 1 ? 'url(#ill-pt-g)' : C.greenSoft} />
+      ))}
+      <line x1="36" y1="351" x2="258" y2="351" stroke={C.line} strokeWidth="1.5" />
+      <Tick x={44} y={367} r={7} />
+      <T x={58} y={371} s={10} w={650} c={C.ink2}>
+        Paid monthly · bank or UPI
+      </T>
+
+      {/* coins on the way */}
+      <Float x={418} y={296} delay={-2}>
+        <circle r="13" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2" />
+        <T x={0} y={4.5} s={13} w={800} c="#92400e" a="middle">
+          ₹
+        </T>
+      </Float>
+      <Float x={340} y={318} delay={-0.5}>
+        <circle r="13" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2" />
+        <T x={0} y={4.5} s={13} w={800} c="#92400e" a="middle">
+          ₹
+        </T>
+      </Float>
+
+      {badge(282, 70, 1)}
+      {badge(316, 98, 2)}
+      {badge(300, 318, 3)}
+    </svg>
+  );
+}
+
+/**
+ * reyven.in, the company behind DocGen, with what it makes (as in the app's own reyven.in ads): drawn for the blue
+ * partner band, so the lines and labels are white.
+ */
+export function ReyvenPartnerArt() {
+  const chip = (x, y, w, icon, label) => (
+    <g>
+      <rect x={x - w / 2} y={y - 15} width={w} height="30" rx="15" fill="#fff" />
+      <Ico name={icon} x={x - w / 2 + 10} y={y - 8} size={16} />
+      <T x={x - w / 2 + 32} y={y + 4} s={11.5} w={700} c={C.blue}>
+        {label}
+      </T>
+    </g>
+  );
+  const spokes = ['M300 130L300 46', 'M300 130L392 92', 'M300 130L392 172', 'M300 130L300 214'];
+  return (
+    <svg className="ill ill-reyven" viewBox="0 0 470 260" role="img" aria-label="You and reyven.in, the company behind DocGen: billing software, POS billing, websites and custom software" data-testid="reyven-partner-art">
+      {spokes.map((d) => (
+        <path key={d} d={d} stroke="rgba(255,255,255,.55)" strokeWidth="2" strokeDasharray="3 5" strokeLinecap="round" />
+      ))}
+      <path className="ill-dash" d="M104 130H252" stroke="#fff" strokeWidth="2.4" strokeDasharray="5 7" strokeLinecap="round" />
+
+      <circle cx="70" cy="130" r="40" fill="rgba(255,255,255,.14)" />
+      <circle cx="70" cy="130" r="32" fill="#fff" />
+      <Ico name="user" x={57} y={117} size={26} />
+      <T x={70} y={192} s={13} w={750} c="#fff" a="middle">
+        You
+      </T>
+
+      <Float x={178} y={130}>
+        <circle r="20" fill="#fbbf24" stroke="#fff" strokeWidth="3" />
+        <Ico name="link" x={-9} y={-9} size={18} c="#92400e" sw={2.2} />
+      </Float>
+
+      <circle cx="300" cy="130" r="54" fill="rgba(255,255,255,.14)" />
+      <circle cx="300" cy="130" r="45" fill="#fff" />
+      <T x={300} y={135} s={15} w={800} c={C.blue} a="middle">
+        reyven.in
+      </T>
+
+      {chip(300, 32, 112, 'file', 'DocGen')}
+      {chip(404, 92, 116, 'card', 'POS billing')}
+      {chip(404, 172, 104, 'globe', 'Websites')}
+      {chip(300, 228, 150, 'settings', 'Custom software')}
+    </svg>
+  );
+}

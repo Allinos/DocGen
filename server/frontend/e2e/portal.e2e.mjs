@@ -569,6 +569,13 @@ try {
   check((await pp.locator('h1').first().textContent()).includes('Earn on every sale') && (await pp.getByTestId('partner-apply-link').isVisible()), 'Partnership page on a phone: what it is and "Apply to become a partner"');
   await pp.screenshot({ path: path.join(shots, '04p-partners-page.png') });
   check((await pp.getByTestId('partner-benefits').textContent()).includes('Monthly payouts') && (await pp.getByTestId('partner-earnings').isVisible()), 'Partnership page: benefits and an earnings example');
+  check(await pp.getByTestId('partner-illustration').isVisible() && (await pp.getByTestId('partner-illustration').getAttribute('aria-label')).includes('commission'),
+    'Partnership page: a picture of the partnership (share your link → businesses buy → your commission)');
+  const reyvenLinks = ['reyven-partner-apply', 'reyven-band-apply', 'reyven-final-apply'];
+  const reyvenHrefs = await Promise.all(reyvenLinks.map((id) => pp.getByTestId(id).getAttribute('href')));
+  const reyvenTargets = await Promise.all(reyvenLinks.map((id) => pp.getByTestId(id).getAttribute('target')));
+  check(reyvenHrefs.every((h) => h === 'https://reyven.in/partners') && reyvenTargets.every((t) => t === '_blank') && (await pp.getByTestId('reyven-partner-art').isVisible()),
+    'Partnership page: "Apply at reyven.in" buttons open https://reyven.in/partners in a new tab, with the reyven.in partnership picture');
   const earnBefore = await pp.getByTestId('earn-month').textContent();
   await pp.getByTestId('earn-slider').fill('20');
   check((await pp.getByTestId('earn-count').textContent()) === '20' && (await pp.getByTestId('earn-month').textContent()) !== earnBefore, 'earnings example follows the slider');

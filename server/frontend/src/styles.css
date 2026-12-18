@@ -5836,3 +5836,42 @@ a.stat:hover {
     min-width: 120px;
   }
 }
+
+/* Partner programme pictures (components/Illustrations.jsx: PartnerScene, ReyvenPartnerArt) */
+.partner-art {
+  max-width: 540px;
+  width: 100%;
+  justify-self: center;
+}
+.partner-login-line {
+  margin: 14px 0 0;
+}
+.reyven-band {
+  gap: 40px;
+}
+.reyven-band .partner-band-cta {
+  margin-top: 22px;
+  flex-direction: row;
+}
+.reyven-band-art {
+  flex: 0 1 440px;
+  min-width: 0;
+}
+.partner-final {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .reyven-band-art {
+    flex: none;
+    width: 100%;
+    max-width: 440px;
+    align-self: center;
+  }
+  .partner-final {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}

@@ -14,6 +14,8 @@ import { CopyButton, ErrorText, Field, Input, Spinner, Textarea, useLoad, useToa
 import Icon from '../../components/Icons.jsx';
 import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
 import { useBusiness } from '../portal/InfoPages.jsx';
+import { PartnerScene, ReyvenPartnerArt } from '../../components/Illustrations.jsx';
+import { REYVEN_PARTNERS_URL } from '../../constants.js';
 import { HOLD_DAYS, PARTNER_TERMS_UPDATED, PARTNER_TERMS_VERSION, PAYOUT_MINIMUM, PartnerTermsContent } from './terms.jsx';
 
 function usePageTitle(title) {
@@ -23,6 +25,49 @@ function usePageTitle(title) {
       document.title = 'DocGen';
     };
   }, [title]);
+}
+
+/** The button to reyven.in's own partner application (a new tab: it is another website). */
+function ReyvenApplyButton({ className = 'btn btn-lg', testId = 'reyven-partner-apply', children = 'Apply at reyven.in' }) {
+  return (
+    <a className={className} href={REYVEN_PARTNERS_URL} target="_blank" rel="noopener noreferrer" data-testid={testId}>
+      <Icon name="globe" size={18} /> {children}
+    </a>
+  );
+}
+
+/** The partnership with reyven.in, the company that makes DocGen, with the button to apply on reyven.in/partners. */
+function ReyvenPartnerBand() {
+  return (
+    <section className="lp-section">
+      <div className="partner-band reyven-band" data-testid="reyven-partner-band">
+        <div>
+          <span className="lp-eyebrow">Partner with reyven.in</span>
+          <h2 className="lp-title">Partner with the company behind DocGen</h2>
+          <p className="lp-lead">
+            DocGen is made by reyven.in, which also builds billing and POS software, websites and custom software for small businesses. Apply on
+            reyven.in to become a reyven.in partner.
+          </p>
+          <ul className="partner-band-points">
+            <li>
+              <Icon name="check" size={16} /> The makers of DocGen
+            </li>
+            <li>
+              <Icon name="check" size={16} /> Billing, POS, websites &amp; software
+            </li>
+          </ul>
+          <div className="partner-band-cta">
+            <ReyvenApplyButton className="btn btn-primary btn-lg" testId="reyven-band-apply">
+              Apply at reyven.in/partners
+            </ReyvenApplyButton>
+          </div>
+        </div>
+        <div className="reyven-band-art">
+          <ReyvenPartnerArt />
+        </div>
+      </div>
+    </section>
+  );
 }
 
 const STEPS = [
@@ -166,12 +211,15 @@ export function PartnersPage() {
                     <Link className="btn btn-primary btn-lg" to="/partners/apply" data-testid="partner-apply-link">
                       <Icon name="user" size={18} /> Apply to become a partner
                     </Link>
-                    <Link className="btn btn-lg" to="/partners/login" data-testid="partner-login-link">
-                      Partner login
-                    </Link>
+                    <ReyvenApplyButton />
                   </>
                 )}
               </div>
+              {!signedIn && (
+                <p className="muted small partner-login-line">
+                  Already a partner? <Link to="/partners/login" data-testid="partner-login-link">Partner login</Link>
+                </p>
+              )}
               <ul className="partner-chips">
                 <li>
                   <Icon name="check" size={16} /> Free to join
@@ -187,7 +235,9 @@ export function PartnersPage() {
                 </li>
               </ul>
             </div>
-            {!signedIn && <QuickApply />}
+            <div className="partner-art">
+              <PartnerScene />
+            </div>
           </section>
         </div>
 
@@ -210,6 +260,8 @@ export function PartnersPage() {
         </section>
 
         <EarningsExample />
+
+        <ReyvenPartnerBand />
 
         <section className="lp-section">
           <div className="lp-head">
@@ -262,14 +314,18 @@ export function PartnersPage() {
         </section>
 
         {!signedIn && (
-          <section className="lp-section final-cta">
-            <h2 className="lp-title">Ready to start earning?</h2>
-            <p className="lp-lead">Apply in two minutes. Questions first? <Link to="/contact">Contact us</Link>.</p>
-            <div className="hero-cta" style={{ justifyContent: 'center' }}>
-              <Link className="btn btn-primary btn-lg" to="/partners/apply">
-                Apply now
-              </Link>
+          <section className="lp-section partner-final" data-testid="partner-final">
+            <div>
+              <h2 className="lp-title">Ready to start earning?</h2>
+              <p className="lp-lead">Apply in two minutes. Questions first? <Link to="/contact">Contact us</Link>.</p>
+              <div className="hero-cta">
+                <Link className="btn btn-primary btn-lg" to="/partners/apply">
+                  Apply now
+                </Link>
+                <ReyvenApplyButton testId="reyven-final-apply" />
+              </div>
             </div>
+            <QuickApply />
           </section>
         )}
       </main>
