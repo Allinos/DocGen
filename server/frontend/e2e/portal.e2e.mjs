@@ -576,10 +576,10 @@ try {
   check(applyLinks.every(([h, t]) => h === 'https://reyven.in/partners' && t === null) && (await pp.getByTestId('reyven-partner-art').isVisible()),
     'Partnership page: every "Apply Now" goes straight to https://reyven.in/partners (same tab), with the reyven.in products picture');
   check(await pp.getByTestId('partner-sticky-apply').isVisible() && (await pp.locator('form').count()) === 0, 'Partnership page: sticky "Apply Now" bar on a phone, and no application form on the page');
-  const tiers = await pp.getByTestId('earn-tier').allTextContents();
+  const typical = await pp.getByTestId('earn-typical').allTextContents();
   const note = await pp.getByTestId('partner-earnings-note').textContent();
-  check(tiers.length === 3 && tiers[0].includes('5 sales a month') && /\/ month/.test(tiers[2]) && note.includes('Estimates only, not guaranteed'),
-    `Partnership page: estimated monthly earnings (${tiers.map((t) => t.match(/₹[\d,]+/)?.[0]).join(' / ')}) marked as estimates, not guaranteed`);
+  check(typical.length === 2 && typical[0].includes('₹22,500 – ₹50,000') && typical[1].includes('₹2.7 – 6 lakh') && note.includes('Estimates only, not guaranteed') && note.includes('AmbitionBox'),
+    'Partnership page: typical software sales earnings in India (₹22,500 – ₹50,000 a month, ₹2.7 – 6 lakh a year), marked as estimates, not guaranteed, with the source');
   check((await pp.getByTestId('footer-partners').getByRole('link', { name: 'Become a partner' }).getAttribute('href')) === 'https://reyven.in/partners', 'footer: "Become a partner" goes to reyven.in');
   await pp.goto(`${base}/partners`);
   await pp.getByTestId('partners-page').waitFor();

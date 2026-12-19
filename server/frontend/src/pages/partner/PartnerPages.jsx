@@ -9,8 +9,8 @@
 
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { bootSite, clientApi, date, money, partnerApi } from '../../api.js';
-import { CopyButton, ErrorText, Field, Input, Spinner, Textarea, useLoad, useToast } from '../../components/ui.jsx';
+import { date, money, partnerApi } from '../../api.js';
+import { CopyButton, ErrorText, Field, Input, Spinner, Textarea, useToast } from '../../components/ui.jsx';
 import Icon from '../../components/Icons.jsx';
 import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
 import { useBusiness } from '../portal/InfoPages.jsx';
@@ -77,60 +77,43 @@ const WHO = [
   ['megaphone', 'Resellers, trainers & creators', 'Add a simple billing app to what you sell, teach or share.'],
 ];
 
-/** An example only: the partner's real percentage is agreed on approval. */
-const EXAMPLE_RATE = 10;
-
-/** [label, DocGen sales a month, how often that is] */
-const SCENARIOS = [
-  ['Part-time', 5, 'about one sale a week'],
-  ['Regular', 15, 'three or four sales a week'],
-  ['Active', 30, 'about one sale a day'],
+/**
+ * What people in software sales roles in India typically earn: AmbitionBox's published salary band for a
+ * software sales executive with 0–3 years' experience, ₹2.7–6 lakh a year (₹22,500–50,000 a month).
+ * Not what DocGen pays: a partner's earnings depend on their sales and the commission rate agreed on approval.
+ */
+const TYPICAL_EARNINGS = [
+  ['calendar', 'A month', '₹22,500 – ₹50,000'],
+  ['chart', 'A year', '₹2.7 – 6 lakh'],
 ];
 
-/** Estimated monthly commission for three levels of DocGen sales, at the 1-year price (or the lowest price). */
+/** "How much could you earn?": the typical earnings from software sales in India, clearly marked as not guaranteed. */
 function EarningsEstimate() {
-  const { data } = useLoad(() => clientApi.get('/site'), [], bootSite());
-  const product = data?.products?.[0];
-  const prices = product ? (product.prices?.length ? product.prices : [{ price: product.price, durationDays: product.durationDays }]) : [];
-  const plan = prices.find((p) => p.durationDays === 365) || prices[0];
-  if (!plan || !(plan.price > 0)) return null;
-  const currency = product.currency || 'INR';
-  const perSale = (plan.price * EXAMPLE_RATE) / 100;
-  const max = SCENARIOS[SCENARIOS.length - 1][1];
   return (
     <div className="lp-band">
       <section className="lp-section" data-testid="partner-earnings">
         <div className="lp-head">
-          <span className="lp-eyebrow">Estimated earnings</span>
+          <span className="lp-eyebrow">Earning potential</span>
           <h2 className="lp-title">How much could you earn?</h2>
-          <p className="lp-lead">An estimate of your monthly commission from DocGen sales alone, depending on how many sales you make.</p>
+          <p className="lp-lead">What people in software sales typically earn in India.</p>
         </div>
-        <div className="earn-tiers">
-          {SCENARIOS.map(([label, sales, often], i) => (
-            <div key={label} className={`card earn-tier ${i === 1 ? 'is-featured' : ''}`} data-testid="earn-tier">
-              <span className="earn-tier-label">{label}</span>
-              <div className="earn-tier-bars" aria-hidden="true">
-                {SCENARIOS.map(([, n], j) => (
-                  <span key={n} className={j === i ? 'on' : ''} style={{ height: `${Math.round((n / max) * 100)}%` }} />
-                ))}
-              </div>
-              <strong className="earn-tier-amount">
-                {money(Math.round(perSale * sales), currency)}
-                <small> / month</small>
-              </strong>
-              <span className="earn-tier-sales">
-                {sales} sales a month · {often}
+        <div className="earn-typical">
+          {TYPICAL_EARNINGS.map(([icon, label, value]) => (
+            <div key={label} className="card earn-typical-card" data-testid="earn-typical">
+              <span className="feature-icon">
+                <Icon name={icon} size={20} />
               </span>
+              <span className="earn-typical-label">{label}</span>
+              <strong className="earn-typical-value">{value}</strong>
             </div>
           ))}
         </div>
         <p className="earn-note" data-testid="partner-earnings-note">
           <Icon name="help" size={16} />
           <span>
-            <strong>Estimates only, not guaranteed.</strong> What you actually earn depends on the sales you make and the commission rate confirmed
-            when you are approved. Worked out at {EXAMPLE_RATE}% of DocGen&rsquo;s {money(plan.price, currency)}
-            {plan.durationDays === 365 ? ' 1-year' : ''} licence ({money(Math.round(perSale), currency)} a sale); see the{' '}
-            <Link to="/partner-terms">Partner Terms</Link>.
+            <strong>Estimates only, not guaranteed.</strong> Based on published salary data for software sales roles in India (AmbitionBox, 0–3 years&rsquo;
+            experience). It is not what DocGen pays: as a partner you earn a commission on your sales, so what you earn depends on the sales you make
+            and the commission rate confirmed when you are approved. See the <Link to="/partner-terms">Partner Terms</Link>.
           </span>
         </p>
       </section>

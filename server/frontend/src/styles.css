@@ -5849,66 +5849,40 @@ a.stat:hover {
   color: var(--text-2);
   font-size: 14.5px;
 }
-.earn-tiers {
+.earn-typical {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
-  max-width: 920px;
+  max-width: 760px;
   margin: 0 auto;
 }
-.earn-tier {
+.earn-typical-card {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 8px;
-  padding: 24px;
+  padding: 28px 20px;
 }
-.earn-tier.is-featured {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), var(--shadow-md);
-}
-.earn-tier-label {
+.earn-typical-label {
   font-weight: 700;
   color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-size: 12.5px;
+  margin-top: 6px;
 }
-.earn-tier-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  height: 64px;
-  margin: 6px 0 4px;
-}
-.earn-tier-bars span {
-  flex: 1;
-  border-radius: 6px 6px 2px 2px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-}
-.earn-tier-bars span.on {
-  background: linear-gradient(180deg, #34d399, var(--good));
-  border-color: var(--good);
-}
-.earn-tier-amount {
-  font-size: 30px;
+.earn-typical-value {
+  font-size: 34px;
   letter-spacing: -0.02em;
-  color: var(--text);
-}
-.earn-tier-amount small {
-  font-size: 14px;
-  color: var(--muted);
-  font-weight: 500;
-}
-.earn-tier-sales {
-  color: var(--text-2);
-  font-size: 14px;
+  color: var(--good);
+  line-height: 1.15;
 }
 .earn-note {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  max-width: 920px;
+  max-width: 760px;
   margin: 22px auto 0;
   padding: 14px 16px;
   border-radius: var(--radius);
@@ -6042,9 +6016,8 @@ a.stat:hover {
   .partner-benefits {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .earn-tiers {
-    grid-template-columns: 1fr;
-    max-width: 440px;
+  .earn-typical-value {
+    font-size: 26px;
   }
   .partner-flow {
     grid-template-columns: 1fr;
