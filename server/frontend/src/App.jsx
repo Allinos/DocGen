@@ -3,7 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate 
 import { clientApi, adminApi, partnerApi, session } from './api.js';
 import { DialogProvider, Spinner, ToastProvider } from './components/ui.jsx';
 import Icon from './components/Icons.jsx';
-import { SUPPORT_EMAIL } from './constants.js';
+import { REYVEN_PARTNERS_URL, SUPPORT_EMAIL } from './constants.js';
 import ARTICLE_INDEX from 'virtual:article-index';
 import { track } from './pixel.js';
 import ProductPage from './pages/portal/ProductPage.jsx';
@@ -214,7 +214,7 @@ const FOOTER_COLUMNS = [
     ],
   ],
   ['Help', [{ to: '/support', label: 'Help & Support' }, { to: '/contact', label: 'Contact Us' }, { href: '/#faq', label: 'FAQ' }, { to: '/mobile#android', label: 'Android install guide' }]],
-  ['Partners', [{ to: '/partners', label: 'Partner Programme' }, { to: '/partners/apply', label: 'Become a partner' }, { to: '/partners/login', label: 'Partner login' }, { to: '/partner-terms', label: 'Partner Terms' }]],
+  ['Partners', [{ to: '/partners', label: 'Partner Programme' }, { href: REYVEN_PARTNERS_URL, label: 'Become a partner' }, { to: '/partners/login', label: 'Partner login' }, { to: '/partner-terms', label: 'Partner Terms' }]],
   [
     'Policies',
     [

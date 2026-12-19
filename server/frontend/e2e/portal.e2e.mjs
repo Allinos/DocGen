@@ -566,25 +566,21 @@ try {
   const pp = await partnerCtx.newPage();
   await pp.goto(`${base}/partners`);
   await pp.getByTestId('partners-page').waitFor();
-  check((await pp.locator('h1').first().textContent()).includes('Earn on every sale') && (await pp.getByTestId('partner-apply-link').isVisible()), 'Partnership page on a phone: what it is and "Apply to become a partner"');
+  check((await pp.locator('h1').first().textContent()).includes('Earn extra income') && (await pp.getByTestId('partner-apply-now').isVisible()), 'Partnership page on a phone: what it is and a big "Apply Now"');
   await pp.screenshot({ path: path.join(shots, '04p-partners-page.png') });
-  check((await pp.getByTestId('partner-benefits').textContent()).includes('Monthly payouts') && (await pp.getByTestId('partner-earnings').isVisible()), 'Partnership page: benefits and an earnings example');
+  check((await pp.getByTestId('partner-benefits').textContent()).includes('Earn on renewals too') && (await pp.getByTestId('partner-steps').textContent()).includes('Apply on reyven.in'), 'Partnership page: benefits and the four steps');
   check(await pp.getByTestId('partner-illustration').isVisible() && (await pp.getByTestId('partner-illustration').getAttribute('aria-label')).includes('commission'),
     'Partnership page: a picture of the partnership (share your link → businesses buy → your commission)');
-  const reyvenLinks = ['reyven-partner-apply', 'reyven-band-apply', 'reyven-final-apply'];
-  const reyvenHrefs = await Promise.all(reyvenLinks.map((id) => pp.getByTestId(id).getAttribute('href')));
-  const reyvenTargets = await Promise.all(reyvenLinks.map((id) => pp.getByTestId(id).getAttribute('target')));
-  check(reyvenHrefs.every((h) => h === 'https://reyven.in/partners') && reyvenTargets.every((t) => t === '_blank') && (await pp.getByTestId('reyven-partner-art').isVisible()),
-    'Partnership page: "Apply at reyven.in" buttons open https://reyven.in/partners in a new tab, with the reyven.in partnership picture');
-  const earnBefore = await pp.getByTestId('earn-month').textContent();
-  await pp.getByTestId('earn-slider').fill('20');
-  check((await pp.getByTestId('earn-count').textContent()) === '20' && (await pp.getByTestId('earn-month').textContent()) !== earnBefore, 'earnings example follows the slider');
-  await pp.getByTestId('pq-name').fill('Quick Start');
-  await pp.getByTestId('pq-phone').fill('9876500000');
-  await pp.getByTestId('pq-city').fill('Pune');
-  await pp.getByTestId('pq-next').click();
-  await pp.getByTestId('partner-apply').waitFor();
-  check((await pp.getByTestId('pa-name').inputValue()) === 'Quick Start' && (await pp.getByTestId('pa-city').inputValue()) === 'Pune', 'quick-start card carries name, mobile and city to the application');
+  const applyIds = ['partner-apply-now', 'partner-steps-apply', 'partner-final-apply', 'partner-sticky-apply-link'];
+  const applyLinks = await Promise.all(applyIds.map(async (id) => [await pp.getByTestId(id).getAttribute('href'), await pp.getByTestId(id).getAttribute('target')]));
+  check(applyLinks.every(([h, t]) => h === 'https://reyven.in/partners' && t === null) && (await pp.getByTestId('reyven-partner-art').isVisible()),
+    'Partnership page: every "Apply Now" goes straight to https://reyven.in/partners (same tab), with the reyven.in products picture');
+  check(await pp.getByTestId('partner-sticky-apply').isVisible() && (await pp.locator('form').count()) === 0, 'Partnership page: sticky "Apply Now" bar on a phone, and no application form on the page');
+  const tiers = await pp.getByTestId('earn-tier').allTextContents();
+  const note = await pp.getByTestId('partner-earnings-note').textContent();
+  check(tiers.length === 3 && tiers[0].includes('5 sales a month') && /\/ month/.test(tiers[2]) && note.includes('Estimates only, not guaranteed'),
+    `Partnership page: estimated monthly earnings (${tiers.map((t) => t.match(/₹[\d,]+/)?.[0]).join(' / ')}) marked as estimates, not guaranteed`);
+  check((await pp.getByTestId('footer-partners').getByRole('link', { name: 'Become a partner' }).getAttribute('href')) === 'https://reyven.in/partners', 'footer: "Become a partner" goes to reyven.in');
   await pp.goto(`${base}/partners`);
   await pp.getByTestId('partners-page').waitFor();
   await pp.goto(`${base}/partner-terms`);

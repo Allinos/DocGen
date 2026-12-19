@@ -59,7 +59,7 @@ export const PAGES = {
   },
   '/support': { element: <SupportPage />, title: 'Help & Support · DocGen', description: 'Answers to common questions about DocGen, guides and how to reach us. We reply within one working day.', index: true },
   '/contact': { element: <ContactPage />, title: 'Contact Us · DocGen', description: 'Contact DocGen: email, phone and business hours. Questions before buying, license help or anything else.', index: true },
-  '/partners': { element: <PartnersPage />, title: 'Become a DocGen Partner · Earn by recommending DocGen', description: 'Join the DocGen Partner Programme: your own referral link, a live dashboard and a commission on every sale and renewal. Free to join.', index: true },
+  '/partners': { element: <PartnersPage />, title: 'Become a Software Sales Partner · DocGen by reyven.in', description: 'Earn extra income selling business software. Recommend DocGen to shops and businesses and earn a commission on every sale and renewal. Free to join, apply on reyven.in.', index: true },
   '/partner-terms': { element: <PartnerTermsPage />, title: 'Partner Terms & Conditions · DocGen', description: 'Terms of the DocGen Partner Programme: eligibility, referral rules, commissions, payouts, refunds, fraud prevention and termination.', index: true },
   '/delete-account': { element: <DeleteAccountPage />, title: 'Delete your account · DocGen', description: 'How to delete your DocGen account (Android app or website): what is deleted, what is kept and for how long.', index: true },
   '/partners/apply': { element: <PartnerApplyPage />, title: 'Apply · DocGen Partner Programme', description: 'Apply to the DocGen Partner Programme.', index: false },

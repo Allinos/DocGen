@@ -1,6 +1,6 @@
 /**
  * DocGen Partner Programme on the website:
- *   /partners          the Partnership page (what it is, how it works, apply)
+ *   /partners          the Partnership landing page (Facebook ads link here); Apply Now goes to reyven.in/partners
  *   /partner-terms     the partnership terms (version recorded on acceptance)
  *   /partners/apply    application with the terms checkbox
  *   /partners/login    partner sign-in
@@ -16,7 +16,8 @@ import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
 import { useBusiness } from '../portal/InfoPages.jsx';
 import { PartnerScene, ReyvenPartnerArt } from '../../components/Illustrations.jsx';
 import { REYVEN_PARTNERS_URL } from '../../constants.js';
-import { HOLD_DAYS, PARTNER_TERMS_UPDATED, PARTNER_TERMS_VERSION, PAYOUT_MINIMUM, PartnerTermsContent } from './terms.jsx';
+import { track } from '../../pixel.js';
+import { HOLD_DAYS, PARTNER_TERMS_UPDATED, PARTNER_TERMS_VERSION, PartnerTermsContent } from './terms.jsx';
 
 function usePageTitle(title) {
   useEffect(() => {
@@ -27,166 +28,132 @@ function usePageTitle(title) {
   }, [title]);
 }
 
-/** The button to reyven.in's own partner application (a new tab: it is another website). */
-function ReyvenApplyButton({ className = 'btn btn-lg', testId = 'reyven-partner-apply', children = 'Apply at reyven.in' }) {
+/**
+ * The Apply Now button: the application form is on reyven.in (the company that makes DocGen), so this opens
+ * https://reyven.in/partners in the same tab — one tap from a Facebook ad to the form, with nothing to fill in here.
+ * The click is a Meta Pixel "Lead" (when the Pixel is switched on), so the ads can count and optimise for it.
+ */
+function ApplyNowButton({ className = 'btn btn-primary btn-lg apply-now', testId = 'partner-apply-now', children = 'Apply Now' }) {
+  const onClick = (e) => {
+    track('Lead', { content_name: 'Partner application' });
+    // A plain click leaves the page: give the Pixel a moment to send first. Ctrl/⌘-click opens a new tab as usual.
+    if (window.fbq && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+      e.preventDefault();
+      setTimeout(() => window.location.assign(REYVEN_PARTNERS_URL), 300);
+    }
+  };
   return (
-    <a className={className} href={REYVEN_PARTNERS_URL} target="_blank" rel="noopener noreferrer" data-testid={testId}>
-      <Icon name="globe" size={18} /> {children}
+    <a className={className} href={REYVEN_PARTNERS_URL} onClick={onClick} data-testid={testId}>
+      {children} <Icon name="send" size={18} />
     </a>
   );
 }
 
-/** The partnership with reyven.in, the company that makes DocGen, with the button to apply on reyven.in/partners. */
-function ReyvenPartnerBand() {
-  return (
-    <section className="lp-section">
-      <div className="partner-band reyven-band" data-testid="reyven-partner-band">
-        <div>
-          <span className="lp-eyebrow">Partner with reyven.in</span>
-          <h2 className="lp-title">Partner with the company behind DocGen</h2>
-          <p className="lp-lead">
-            DocGen is made by reyven.in, which also builds billing and POS software, websites and custom software for small businesses. Apply on
-            reyven.in to become a reyven.in partner.
-          </p>
-          <ul className="partner-band-points">
-            <li>
-              <Icon name="check" size={16} /> The makers of DocGen
-            </li>
-            <li>
-              <Icon name="check" size={16} /> Billing, POS, websites &amp; software
-            </li>
-          </ul>
-          <div className="partner-band-cta">
-            <ReyvenApplyButton className="btn btn-primary btn-lg" testId="reyven-band-apply">
-              Apply at reyven.in/partners
-            </ReyvenApplyButton>
-          </div>
-        </div>
-        <div className="reyven-band-art">
-          <ReyvenPartnerArt />
-        </div>
-      </div>
-    </section>
-  );
-}
+const BENEFITS = [
+  ['rupee', 'Extra monthly income', 'Earn a commission on every sale you bring in, paid every month by bank transfer or UPI.'],
+  ['refresh', 'Earn on renewals too', 'When your customers renew their licence, you earn again while your partnership is active.'],
+  ['zap', 'Easy to sell', 'A one-time payment, a free Android app and a free trial download: an easy yes for small businesses.'],
+  ['chart', 'Your own link & dashboard', 'Your own referral link and code, and your clicks, sales and commission on your phone.'],
+];
+
+const PRODUCTS = [
+  ['file', 'DocGen', 'GST invoices, quotations and business documents on computer and phone'],
+  ['printer', 'Billing & POS software', 'For shops, restaurants and retail counters'],
+  ['globe', 'Business websites', 'A professional website for any business'],
+  ['monitor', 'Custom software', 'Software built for a business\u2019s own needs'],
+];
 
 const STEPS = [
-  ['user', 'Apply', 'Tell us about you and how you will recommend DocGen. It takes two minutes.'],
-  ['check', 'Get approved', 'We review your application and switch on your partner account, usually within two working days.'],
-  ['share', 'Share your link', 'You get your own referral link and code. Share it with shops and businesses you know.'],
-  ['rupee', 'Earn commission', 'Every paid order from a customer you referred earns your commission, paid monthly.'],
+  ['user', 'Apply on reyven.in', 'Tap Apply Now and fill in the partner application form on reyven.in.'],
+  ['check', 'Get approved', 'We review your application and get in touch with you.'],
+  ['share', 'Share & sell', 'Recommend DocGen to shops and businesses with your own link and code.'],
+  ['rupee', 'Get paid monthly', 'Your commission on every sale is paid out every month.'],
 ];
 
 const WHO = [
+  ['users', 'Anyone looking for extra income', 'Part-time or full-time, from your phone, alongside your job or business.'],
   ['chart', 'Accountants & tax consultants', 'Your GST and bookkeeping clients need clean invoices every day.'],
   ['monitor', 'Computer, mobile & IT shops', 'Install DocGen when you sell or service a computer or phone.'],
-  ['box', 'Software distributors & resellers', 'Add a simple, one-time-payment billing app to what you sell.'],
-  ['megaphone', 'Trainers, creators & communities', 'Teach billing and paperwork — and share your link with your audience.'],
-];
-
-const BENEFITS = [
-  ['rupee', 'Recurring income', 'You earn on the first purchase and on every renewal while your partnership is active.'],
-  ['zap', 'Easy to recommend', 'A one-time payment, a free Android app and a free trial download — an easy yes for small businesses.'],
-  ['link', 'Your own link and code', 'Customers who use your link or code are saved to you for 30 days, on their device and on our server.'],
-  ['chart', 'Live dashboard', 'Clicks, registrations, sales and commissions — the last 30 days day by day, on your phone.'],
-  ['card', 'Monthly payouts', `Paid by bank transfer or UPI once your approved balance is at least ₹${PAYOUT_MINIMUM}.`],
-  ['shield', 'Clear, fair rules', 'One partner per customer, refunds handled openly, and terms you can read before you join.'],
+  ['megaphone', 'Resellers, trainers & creators', 'Add a simple billing app to what you sell, teach or share.'],
 ];
 
 /** An example only: the partner's real percentage is agreed on approval. */
 const EXAMPLE_RATE = 10;
 
-/** Example earnings for N customers a month at the 1-year price (or the lowest price). */
-function EarningsExample() {
+/** [label, DocGen sales a month, how often that is] */
+const SCENARIOS = [
+  ['Part-time', 5, 'about one sale a week'],
+  ['Regular', 15, 'three or four sales a week'],
+  ['Active', 30, 'about one sale a day'],
+];
+
+/** Estimated monthly commission for three levels of DocGen sales, at the 1-year price (or the lowest price). */
+function EarningsEstimate() {
   const { data } = useLoad(() => clientApi.get('/site'), [], bootSite());
-  const [count, setCount] = useState(10);
   const product = data?.products?.[0];
   const prices = product ? (product.prices?.length ? product.prices : [{ price: product.price, durationDays: product.durationDays }]) : [];
   const plan = prices.find((p) => p.durationDays === 365) || prices[0];
   if (!plan || !(plan.price > 0)) return null;
   const currency = product.currency || 'INR';
-  const monthly = Math.round((plan.price * count * EXAMPLE_RATE) / 100);
+  const perSale = (plan.price * EXAMPLE_RATE) / 100;
+  const max = SCENARIOS[SCENARIOS.length - 1][1];
   return (
     <div className="lp-band">
-      <section className="lp-section earnings" data-testid="partner-earnings">
-        <div>
-          <span className="lp-eyebrow">What you could earn</span>
-          <h2 className="lp-title">Small numbers add up</h2>
-          <p className="lp-lead">
-            Move the slider to the number of businesses you could refer in a month. Renewals in later years earn again.
-          </p>
-          <label className="earnings-slider">
-            <span>
-              Customers a month: <strong data-testid="earn-count">{count}</strong>
-            </span>
-            <input type="range" min="1" max="50" value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="Customers a month" data-testid="earn-slider" />
-          </label>
+      <section className="lp-section" data-testid="partner-earnings">
+        <div className="lp-head">
+          <span className="lp-eyebrow">Estimated earnings</span>
+          <h2 className="lp-title">How much could you earn?</h2>
+          <p className="lp-lead">An estimate of your monthly commission from DocGen sales alone, depending on how many sales you make.</p>
         </div>
-        <div className="earnings-card card">
-          <span className="muted small">Example commission</span>
-          <strong className="earnings-month" data-testid="earn-month">
-            {money(monthly, currency)} <small>a month</small>
-          </strong>
-          <span className="earnings-year">{money(monthly * 12, currency)} in a year</span>
-          <p className="muted small">
-            Example at {EXAMPLE_RATE}% of the {money(plan.price, currency)} {plan.durationDays === 365 ? '1-year' : ''} license. Your percentage is agreed when
-            you are approved; see the <Link to="/partner-terms">Partner Terms</Link>.
-          </p>
+        <div className="earn-tiers">
+          {SCENARIOS.map(([label, sales, often], i) => (
+            <div key={label} className={`card earn-tier ${i === 1 ? 'is-featured' : ''}`} data-testid="earn-tier">
+              <span className="earn-tier-label">{label}</span>
+              <div className="earn-tier-bars" aria-hidden="true">
+                {SCENARIOS.map(([, n], j) => (
+                  <span key={n} className={j === i ? 'on' : ''} style={{ height: `${Math.round((n / max) * 100)}%` }} />
+                ))}
+              </div>
+              <strong className="earn-tier-amount">
+                {money(Math.round(perSale * sales), currency)}
+                <small> / month</small>
+              </strong>
+              <span className="earn-tier-sales">
+                {sales} sales a month · {often}
+              </span>
+            </div>
+          ))}
         </div>
+        <p className="earn-note" data-testid="partner-earnings-note">
+          <Icon name="help" size={16} />
+          <span>
+            <strong>Estimates only, not guaranteed.</strong> What you actually earn depends on the sales you make and the commission rate confirmed
+            when you are approved. Worked out at {EXAMPLE_RATE}% of DocGen&rsquo;s {money(plan.price, currency)}
+            {plan.durationDays === 365 ? ' 1-year' : ''} licence ({money(Math.round(perSale), currency)} a sale); see the{' '}
+            <Link to="/partner-terms">Partner Terms</Link>.
+          </span>
+        </p>
       </section>
     </div>
   );
 }
 
-/** The quick-start card in the hero: name, mobile and city, carried on to the full application. */
-function QuickApply() {
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', phone: '', city: '' });
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
-  return (
-    <form
-      className="card partner-quick"
-      data-testid="partner-quick"
-      onSubmit={(e) => {
-        e.preventDefault();
-        navigate('/partners/apply', { state: { prefill: form } });
-      }}
-    >
-      <strong className="partner-quick-title">Start your application</strong>
-      <span className="muted small">Free to join · Reply within two working days</span>
-      <Field label="Your name">
-        <Input value={form.name} onChange={set('name')} required minLength={2} data-testid="pq-name" />
-      </Field>
-      <Field label="Mobile number">
-        <Input type="tel" value={form.phone} onChange={set('phone')} required minLength={6} data-testid="pq-phone" />
-      </Field>
-      <Field label="City">
-        <Input value={form.city} onChange={set('city')} data-testid="pq-city" />
-      </Field>
-      <button className="btn btn-primary btn-block" data-testid="pq-next">
-        Continue
-      </button>
-    </form>
-  );
-}
-
-/** /partners — the Partnership page. */
+/** /partners — the Partnership landing page (also the page the Facebook ads link to). Applying happens on reyven.in. */
 export function PartnersPage() {
   const { partner } = useAuth();
-  usePageTitle('Become a DocGen Partner · Earn by recommending DocGen');
+  usePageTitle('Become a Software Sales Partner · DocGen by reyven.in');
   const signedIn = !!partner?.user;
   return (
     <div className="site">
       <SiteHeader nav />
-      <main data-testid="partners-page">
+      <main data-testid="partners-page" className={signedIn ? '' : 'has-apply-sticky'}>
         <div className="hero-wrap">
           <section className="lp-section partner-hero">
             <div>
-              <span className="lp-eyebrow">DocGen Partner Programme</span>
-              <h1>Recommend DocGen. Earn on every sale.</h1>
+              <span className="lp-eyebrow">Software Sales Partner Programme</span>
+              <h1>Earn extra income selling business software</h1>
               <p className="lp-lead">
-                Help shops and businesses move from handwritten bills to professional invoices — and earn a commission on every license they buy through
-                your link, including renewals.
+                Recommend DocGen, the billing and invoice app made by reyven.in, to shops and businesses you know, and earn a commission on every sale.
               </p>
               <div className="hero-cta">
                 {signedIn ? (
@@ -194,17 +161,15 @@ export function PartnersPage() {
                     <Icon name="chart" size={18} /> Open your partner dashboard
                   </Link>
                 ) : (
-                  <>
-                    <Link className="btn btn-primary btn-lg" to="/partners/apply" data-testid="partner-apply-link">
-                      <Icon name="user" size={18} /> Apply to become a partner
-                    </Link>
-                    <ReyvenApplyButton />
-                  </>
+                  <ApplyNowButton />
                 )}
               </div>
               {!signedIn && (
                 <p className="muted small partner-login-line">
-                  Already a partner? <Link to="/partners/login" data-testid="partner-login-link">Partner login</Link>
+                  Free to join · The application form opens on reyven.in · Already a partner?{' '}
+                  <Link to="/partners/login" data-testid="partner-login-link">
+                    Partner login
+                  </Link>
                 </p>
               )}
               <ul className="partner-chips">
@@ -212,13 +177,13 @@ export function PartnersPage() {
                   <Icon name="check" size={16} /> Free to join
                 </li>
                 <li>
-                  <Icon name="check" size={16} /> Commission on renewals too
+                  <Icon name="check" size={16} /> Part-time or full-time
+                </li>
+                <li>
+                  <Icon name="check" size={16} /> Commission on renewals
                 </li>
                 <li>
                   <Icon name="check" size={16} /> Monthly payouts
-                </li>
-                <li>
-                  <Icon name="check" size={16} /> Dashboard on your phone
                 </li>
               </ul>
             </div>
@@ -230,12 +195,12 @@ export function PartnersPage() {
 
         <section className="lp-section" id="benefits">
           <div className="lp-head">
-            <span className="lp-eyebrow">Why partner with DocGen</span>
-            <h2 className="lp-title">A product your customers will thank you for</h2>
+            <span className="lp-eyebrow">Why become a partner</span>
+            <h2 className="lp-title">Simple to start, easy to sell</h2>
           </div>
-          <div className="features" data-testid="partner-benefits">
+          <div className="partner-benefits" data-testid="partner-benefits">
             {BENEFITS.map(([icon, title, text]) => (
-              <div key={title} className="feature">
+              <div key={title} className="card partner-benefit">
                 <span className="feature-icon">
                   <Icon name={icon} size={20} />
                 </span>
@@ -246,9 +211,59 @@ export function PartnersPage() {
           </div>
         </section>
 
-        <EarningsExample />
+        <EarningsEstimate />
 
-        <ReyvenPartnerBand />
+        <section className="lp-section">
+          <div className="partner-band reyven-band" data-testid="reyven-partner-band">
+            <div>
+              <span className="lp-eyebrow">What you can recommend</span>
+              <h2 className="lp-title">Software every business needs</h2>
+              <p className="lp-lead">DocGen is made by reyven.in, which also builds billing software, websites and custom software for small businesses.</p>
+              <ul className="partner-products">
+                {PRODUCTS.map(([icon, title, text]) => (
+                  <li key={title}>
+                    <span className="partner-product-icon">
+                      <Icon name={icon} size={18} />
+                    </span>
+                    <span>
+                      <strong>{title}</strong>
+                      <small>{text}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="reyven-band-art">
+              <ReyvenPartnerArt />
+            </div>
+          </div>
+        </section>
+
+        <div className="lp-band">
+          <section className="lp-section">
+            <div className="lp-head">
+              <span className="lp-eyebrow">How it works</span>
+              <h2 className="lp-title">Four simple steps</h2>
+            </div>
+            <ol className="partner-flow" data-testid="partner-steps">
+              {STEPS.map(([icon, title, text], i) => (
+                <li key={title} className="partner-flow-step">
+                  <span className="partner-flow-icon">
+                    <Icon name={icon} size={22} />
+                    <span className="partner-flow-no">{i + 1}</span>
+                  </span>
+                  <strong>{title}</strong>
+                  <p className="muted">{text}</p>
+                </li>
+              ))}
+            </ol>
+            {!signedIn && (
+              <div className="partner-flow-cta">
+                <ApplyNowButton testId="partner-steps-apply" />
+              </div>
+            )}
+          </section>
+        </div>
 
         <section className="lp-section">
           <div className="lp-head">
@@ -266,41 +281,31 @@ export function PartnersPage() {
           </div>
         </section>
 
-        <div className="lp-band">
-          <section className="lp-section">
-            <div className="lp-head">
-              <span className="lp-eyebrow">How it works</span>
-              <h2 className="lp-title">From application to your first payout</h2>
-            </div>
-            <div className="partner-steps">
-              {STEPS.map(([icon, title, text], i) => (
-                <div className="card partner-step" key={title}>
-                  <span className="partner-step-no">{i + 1}</span>
-                  <Icon name={icon} size={22} />
-                  <strong>{title}</strong>
-                  <p className="muted">{text}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
         {!signedIn && (
-          <section className="lp-section partner-final" data-testid="partner-final">
-            <div>
-              <h2 className="lp-title">Ready to start earning?</h2>
-              <p className="lp-lead">Apply in two minutes. Questions first? <Link to="/contact">Contact us</Link> or read the{' '}
-                <Link to="/partner-terms">Partner Terms</Link>.
-              </p>
-              <div className="hero-cta">
-                <Link className="btn btn-primary btn-lg" to="/partners/apply">
-                  Apply now
-                </Link>
-                <ReyvenApplyButton testId="reyven-final-apply" />
+          <section className="lp-section">
+            <div className="partner-band partner-final-band" data-testid="partner-final">
+              <div>
+                <h2 className="lp-title">Ready to start earning?</h2>
+                <p className="lp-lead">Free to join. Apply on reyven.in in one tap.</p>
+              </div>
+              <div className="partner-band-cta">
+                <ApplyNowButton className="btn btn-primary btn-lg apply-now" testId="partner-final-apply" />
+                <span className="partner-final-links">
+                  Questions? <Link to="/contact">Contact us</Link> · <Link to="/partner-terms">Partner Terms</Link>
+                </span>
               </div>
             </div>
-            <QuickApply />
           </section>
+        )}
+
+        {!signedIn && (
+          <div className="apply-sticky" data-testid="partner-sticky-apply">
+            <span>
+              <strong>Become a partner</strong>
+              <small>Free to join</small>
+            </span>
+            <ApplyNowButton className="btn btn-primary apply-now" testId="partner-sticky-apply-link" />
+          </div>
         )}
       </main>
       <SiteFooter />
@@ -319,7 +324,7 @@ export function PartnerTermsPage() {
         <aside className="info-side" aria-label="Partner programme">
           <strong>Partners</strong>
           <Link to="/partners">Partner Programme</Link>
-          <Link to="/partners/apply">Apply</Link>
+          <a href={REYVEN_PARTNERS_URL}>Apply</a>
           <Link to="/partners/login">Partner login</Link>
         </aside>
         <article className="policy card" data-testid="partner-terms">
@@ -460,7 +465,7 @@ export function PartnerLoginPage() {
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
         <p className="muted small center">
-          Not a partner yet? <Link to="/partners/apply">Apply here</Link>
+          Not a partner yet? <a href={REYVEN_PARTNERS_URL}>Apply on reyven.in</a>
         </p>
       </form>
     </PartnerAuthCard>
