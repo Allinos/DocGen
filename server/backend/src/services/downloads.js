@@ -9,6 +9,9 @@
  * Free trial (the /free-download page): a separate slot per platform, DATA_DIR/downloads/free-trial/<platform>/,
  * uploaded in Admin → Downloads → "Free trial". Anyone may download these (GET /api/free-download/:platform);
  * the licensed installers above are never served there. A link (trialUrl) can be given instead of a file.
+ *
+ * Windows takes .exe, .msi or a signed .msix / .msixbundle. Microsoft Store package: one more, admin-only slot
+ * (DATA_DIR/downloads/microsoft-store/) for the .msix uploaded to Partner Center — never offered to customers.
  */
 
 import fs from 'node:fs';
@@ -17,9 +20,10 @@ import { config } from '../config.js';
 import { nowIso, parseJson } from '../db.js';
 import { signPurposeToken } from '../lib/security.js';
 import { effectiveStatus } from './licenses.js';
+import { MSIX_EXTENSIONS, isMsixName, readMsixInfo } from './msix.js';
 
 export const PLATFORMS = {
-  windows: { label: 'Windows', extensions: ['.exe', '.msi'] },
+  windows: { label: 'Windows', extensions: ['.exe', '.msi', ...MSIX_EXTENSIONS] },
   macos: { label: 'macOS', extensions: ['.dmg', '.pkg'] },
   linux: { label: 'Linux', extensions: ['.appimage', '.deb', '.rpm'] },
 };
@@ -30,8 +34,11 @@ export const isPlatform = (platform) => typeof platform === 'string' && Object.h
 export const platformDir = (platform) => path.join(config.downloadsDir, platform);
 export const trialDir = (platform) => path.join(config.downloadsDir, 'free-trial', platform);
 
-/** Uploaded installers: [{ platform, label, fileName, size, uploadedAt }] (the free-trial ones with `trial`). */
-export function listInstallers({ trial = false } = {}) {
+/**
+ * Uploaded installers: [{ platform, label, fileName, size, uploadedAt }] (the free-trial ones with `trial`).
+ * `details`: an .msix also gets `msix` (identity, version, signed) — for Admin → Downloads.
+ */
+export function listInstallers({ trial = false, details = false } = {}) {
   const out = [];
   for (const [platform, { label }] of Object.entries(PLATFORMS)) {
     const dir = trial ? trialDir(platform) : platformDir(platform);
@@ -39,7 +46,9 @@ export function listInstallers({ trial = false } = {}) {
     const file = fs.readdirSync(dir).find((f) => !f.startsWith('.'));
     if (!file) continue;
     const stat = fs.statSync(path.join(dir, file));
-    out.push({ platform, label, fileName: file, size: stat.size, uploadedAt: stat.mtime.toISOString() });
+    const installer = { platform, label, fileName: file, size: stat.size, uploadedAt: stat.mtime.toISOString() };
+    if (details && isMsixName(file)) installer.msix = readMsixInfo(path.join(dir, file));
+    out.push(installer);
   }
   return out;
 }
@@ -52,8 +61,39 @@ export function storeInstaller(platform, tempPath, originalName, { trial = false
   for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { force: true });
   const safeName = path.basename(originalName).replace(/[^A-Za-z0-9._() -]/g, '_').replace(/^\.+/, '').slice(0, 120) || `DocGen${PLATFORMS[platform].extensions[0]}`;
   fs.renameSync(tempPath, path.join(dir, safeName));
-  return listInstallers({ trial }).find((i) => i.platform === platform);
+  return listInstallers({ trial, details: true }).find((i) => i.platform === platform);
 }
+
+// ------------------------------------------------------------------ Microsoft Store package (admin only)
+
+export const storeDir = () => path.join(config.downloadsDir, 'microsoft-store');
+const fileIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => !f.startsWith('.')) : undefined);
+
+/** The uploaded Store package: { fileName, size, uploadedAt, msix: {identityName, version, signed, test, …} } or null. */
+export function storePackage() {
+  const file = fileIn(storeDir());
+  if (!file) return null;
+  const full = path.join(storeDir(), file);
+  const stat = fs.statSync(full);
+  return { fileName: file, size: stat.size, uploadedAt: stat.mtime.toISOString(), msix: readMsixInfo(full) };
+}
+
+export const storePackagePath = () => {
+  const file = fileIn(storeDir());
+  return file ? path.join(storeDir(), file) : '';
+};
+
+/** Replace the Store package with the uploaded temp file (already checked to be an MSIX). */
+export function saveStorePackage(tempPath, originalName) {
+  const dir = storeDir();
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { force: true });
+  const safeName = path.basename(originalName).replace(/[^A-Za-z0-9._() -]/g, '_').replace(/^\.+/, '').slice(0, 120) || 'DocGen.msix';
+  fs.renameSync(tempPath, path.join(dir, safeName));
+  return storePackage();
+}
+
+export const removeStorePackage = () => fs.rmSync(storeDir(), { recursive: true, force: true });
 
 export function removeInstaller(platform, { trial = false } = {}) {
   if (!isPlatform(platform)) return;

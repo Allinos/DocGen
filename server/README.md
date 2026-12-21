@@ -157,9 +157,13 @@ The browser (and the apps) can never create a license, choose an amount or exten
 3. **Email**: set `SMTP_URL` and `MAIL_FROM` (Zoho Mail, Google Workspace, SES, Brevo…) so customers
    get receipts and can reset forgotten passwords.
 4. **Downloads**: Admin → Downloads → per platform (Windows, macOS, Linux): *Offer to customers* on/off and
-   either upload the installer (`.exe`/`.msi`, `.dmg`, `.AppImage`/`.deb`) or paste a link (e.g. a GitHub
+   either upload the installer (`.exe`/`.msi`/signed `.msix`, `.dmg`, `.AppImage`/`.deb`) or paste a link (e.g. a GitHub
    release); *Mobile* on/off shows DocGen Mobile in the client panel, the emails and the website.
    Customers get the one for their computer first. Set "Latest version" in Admin → App settings.
+   An unsigned `.msix` is refused for customers and the free trial (Windows will not install it).
+   **Microsoft Store package (MSIX)**: the `.msix` from the GitHub build for Partner Center (the Store signs it).
+   Kept in `DATA_DIR/downloads/microsoft-store/`, admins only (Download button), never public; the panel shows its
+   identity and version and flags a TEST package, which the Store refuses.
 5. **Old address (`docgen.reynrel.in`)**: desktop and Android builds before 3.8.7 call the old address for sign-in,
    license checks and renewals. Keep it pointing at this same server (DNS + an HTTPS certificate for both names in
    Caddy / Nginx) — serve it, don't redirect it: the apps send `POST` requests, which redirects do not carry reliably.
@@ -519,7 +523,7 @@ no longer credit anyone.
 | Apps | `/api/app` — `public-key`, `config`, `events`, `login`, `activate`, `license/refresh`, `license/release` (body `deviceKind`: `desktop` default, or `mobile`) | device token for refresh/release |
 | Portal | `/api/portal` — `site`, `checkout/start`, `checkout/confirm`, `support` (POST, public); `auth/login`, `auth/forgot`, `auth/reset`, `me`, `me/password`, `licenses`, `payments`, `checkout`, `downloads`, `support` (GET), `support/:id` (+ `messages`, `close`) | client JWT |
 | Partners | `/api/partner` — `terms`, `register`, `login` (public); `me` (GET/PUT), `accept-terms`, `password` | partner JWT |
-| Admin | `/api/admin` — `auth/login`, `stats`, `stats/acquisition`, `clients` (`?partner=1`), `partners` (+ `:id`, `:id/code`, `:id/reset-password`, `commissions`, `commissions/:id/approve·pay·reverse`), `licenses`, `plans` (products with `prices`), `payments` (+ `mark-paid`, `refund`), `support` (+ `:id`, `:id/messages`), `downloads` (+ `downloads/settings`), `site`, `ads`, `config`, `audit`, `admins`, `uploads` | admin JWT + role |
+| Admin | `/api/admin` — `auth/login`, `stats`, `stats/acquisition`, `clients` (`?partner=1`), `partners` (+ `:id`, `:id/code`, `:id/reset-password`, `commissions`, `commissions/:id/approve·pay·reverse`), `licenses`, `plans` (products with `prices`), `payments` (+ `mark-paid`, `refund`), `support` (+ `:id`, `:id/messages`), `downloads` (+ `downloads/settings`, `downloads/microsoft-store` POST·DELETE, `downloads/microsoft-store/file`), `site`, `ads`, `config`, `audit`, `admins`, `uploads` | admin JWT + role |
 `checkout` and `checkout/start` require `acceptTerms: true` (the Terms & Conditions checkbox); the time is stored
 with the payment (`terms_accepted_at`).
 | Payments | `/api/payments/webhook/:provider` | provider signature |

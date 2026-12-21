@@ -6113,3 +6113,18 @@ a.stat:hover {
   gap: 8px;
   margin-bottom: 12px;
 }
+
+/* Admin → Downloads: MSIX packages (pages/admin/AdminDownloads.jsx) */
+.msix-line {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tone-bad-text {
+  color: var(--bad);
+}
+.msix-identity {
+  grid-template-columns: 210px 1fr;
+}
+.msix-identity dd {
+  overflow-wrap: anywhere;
+}

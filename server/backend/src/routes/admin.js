@@ -18,7 +18,21 @@ import { SUPPORT_STATUSES, SUPPORT_TOPICS, addMessage, publicRequest, requestMes
 import { reverseCommission } from '../services/partners.js';
 import { COUNTRY_NAMES, PRICE_CURRENCIES, PRICE_CURRENCIES_3, minorUnits } from '../services/pricing.js';
 import { businessSchema, clearSiteCache, markPaid, publicClient, publicPayment, publicPlan } from './portal.js';
-import { DOWNLOAD_LABELS, PLATFORMS, getDownloadSettings, isPlatform, listInstallers, removeInstaller, saveDownloadSettings, storeInstaller } from '../services/downloads.js';
+import {
+  DOWNLOAD_LABELS,
+  PLATFORMS,
+  getDownloadSettings,
+  isPlatform,
+  listInstallers,
+  removeInstaller,
+  removeStorePackage,
+  saveDownloadSettings,
+  saveStorePackage,
+  storeInstaller,
+  storePackage,
+  storePackagePath,
+} from '../services/downloads.js';
+import { MSIX_EXTENSIONS, isMsixName, readMsixInfo } from '../services/msix.js';
 
 const httpsUrl = z
   .string()
@@ -890,8 +904,9 @@ export function adminRoutes(knex) {
   r.get('/downloads', auth, async (_req, res) => {
     const { config: appConfig } = await getAppConfig(knex);
     res.json({
-      installers: listInstallers(),
-      trialInstallers: listInstallers({ trial: true }),
+      installers: listInstallers({ details: true }),
+      trialInstallers: listInstallers({ trial: true, details: true }),
+      storePackage: storePackage(),
       platforms: Object.entries(PLATFORMS).map(([id, p]) => ({ id, label: p.label, extensions: p.extensions })),
       settings: await getDownloadSettings(knex),
       labels: DOWNLOAD_LABELS,
@@ -918,6 +933,16 @@ export function adminRoutes(knex) {
       fs.rmSync(req.file.path, { force: true });
       throw new ApiError(400, 'INVALID_FILE', `A ${PLATFORMS[platform].label} installer must be ${PLATFORMS[platform].extensions.join(', ')}.`);
     }
+    // An .msix for customers must be signed: Windows refuses to install an unsigned package (the one built for the
+    // Microsoft Store is signed by the Store, so it belongs in the Microsoft Store slot instead).
+    if (isMsixName(req.file.originalname)) {
+      const info = readMsixInfo(req.file.path);
+      const problem = info.error || (!info.signed && 'This .msix is not signed, so Windows will not install it. Upload the .exe here, or a signed .msix — the unsigned package for the Microsoft Store goes in "Microsoft Store package" below.');
+      if (problem) {
+        fs.rmSync(req.file.path, { force: true });
+        throw new ApiError(400, info.error ? 'INVALID_FILE' : 'MSIX_UNSIGNED', problem);
+      }
+    }
     const installer = storeInstaller(platform, req.file.path, req.file.originalname, { trial });
     await log(req, trial ? 'download.trial_upload' : 'download.upload', 'download', null, { platform, fileName: installer.fileName, size: installer.size });
     res.status(201).json({ installer });
@@ -928,6 +953,38 @@ export function adminRoutes(knex) {
     await log(req, trial ? 'download.trial_delete' : 'download.delete', 'download', null, { platform });
     res.status(204).end();
   };
+  /**
+   * Microsoft Store package (.msix / .msixbundle): kept here for the Partner Center submission (the Store signs it),
+   * never offered to customers. The answer says which identity and version it carries.
+   */
+  r.post('/downloads/microsoft-store', ownerOnly, installerUpload.single('file'), async (req, res) => {
+    if (!req.file) throw new ApiError(400, 'INVALID_FILE', 'Choose the .msix package to upload.');
+    const drop = () => fs.rmSync(req.file.path, { force: true });
+    if (!isMsixName(req.file.originalname)) {
+      drop();
+      throw new ApiError(400, 'INVALID_FILE', `The Microsoft Store package must be ${MSIX_EXTENSIONS.join(' or ')}.`);
+    }
+    const info = readMsixInfo(req.file.path);
+    if (info.error) {
+      drop();
+      throw new ApiError(400, 'INVALID_FILE', info.error);
+    }
+    const pkg = saveStorePackage(req.file.path, req.file.originalname);
+    await log(req, 'download.store_upload', 'download', null, { fileName: pkg.fileName, size: pkg.size, identity: info.identityName, version: info.version });
+    res.status(201).json({ storePackage: pkg });
+  });
+  r.delete('/downloads/microsoft-store', ownerOnly, async (req, res) => {
+    removeStorePackage();
+    await log(req, 'download.store_delete', 'download', null, {});
+    res.status(204).end();
+  });
+  /** The Store package itself, to upload it in Partner Center (admins only). */
+  r.get('/downloads/microsoft-store/file', auth, async (req, res) => {
+    const file = storePackagePath();
+    if (!file) throw new ApiError(404, 'NOT_FOUND', 'No Microsoft Store package is uploaded.');
+    res.download(file, path.basename(file), { headers: { 'Cache-Control': 'private, no-store' } });
+  });
+
   /** Free trial (public, shown on /free-download): a separate installer per platform — never the licensed one. */
   r.post('/downloads/free-trial/:platform', ownerOnly, installerUpload.single('file'), uploadInstaller(true));
   r.delete('/downloads/free-trial/:platform', ownerOnly, deleteInstaller(true));

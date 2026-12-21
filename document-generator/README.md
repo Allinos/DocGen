@@ -344,6 +344,9 @@ Push a tag `docgen-v1.1.0` for a versioned release. Manual runs: Actions → *Do
 The Store refuses unsigned `.exe` / `.msi` installers (policy 10.2.9: they must be signed with a certificate from a
 trusted CA). An **MSIX package is signed by the Store itself**, so the Windows build also makes
 `DocGen_<version>_x64.msix` (`msix/make-msix.ps1`, `msix/AppxManifest.xml`) — upload that in Partner Center.
+Keep it with the other installers in the DocGen admin panel: **Admin → Downloads → Microsoft Store package** (admins
+only; it shows the package identity and version, flags a TEST package, and its Download button gives the file back
+for Partner Center). The customer and free-trial Windows slots take a `.msix` only when it is signed.
 
 One-time setup:
 

@@ -629,3 +629,95 @@ describe('prices by country', () => {
     assert.deepEqual(docgen(jp).prices.map((p) => p.price), [25, 45, 65]);
   });
 });
+
+// ------------------------------------------------------------------ MSIX packages (Windows Store and signed .msix)
+
+const { makeZip, appxManifest } = await import('./msix-fixture.js');
+
+describe('MSIX packages: Microsoft Store slot and signed .msix installers', () => {
+  let t;
+  const upload = (url, name, bytes) => {
+    const form = new FormData();
+    form.append('file', new Blob([bytes]), name);
+    return fetch(`${base}/api/admin${url}`, { method: 'POST', headers: { Authorization: `Bearer ${t}` }, body: form });
+  };
+  let storeMsix;
+  let testMsix;
+  let signedMsix;
+  before(async () => {
+    t = (await api('POST', '/api/admin/auth/login', { body: { email: 'owner@test.local', password: 'owner-password-1' } })).body.token;
+    const exe = { name: 'DocGen.exe', data: 'MZ fake program', deflate: false };
+    storeMsix = makeZip([{ name: 'AppxManifest.xml', data: appxManifest('12345ReyvenTechnologies.DocGenDesktop', 'CN=1A2B3C4D-AAAA-BBBB-CCCC-123456789ABC') }, exe]);
+    testMsix = makeZip([{ name: 'AppxManifest.xml', data: appxManifest('ReyvenTechnologies.DocGenDesktop.Test', 'CN=00000000-0000-0000-0000-000000000000') }, exe]);
+    signedMsix = makeZip([{ name: 'AppxManifest.xml', data: appxManifest('ReyvenTechnologies.DocGen', 'CN=Reyven Technologies, O=Reyven Technologies, C=IN'), deflate: false }, exe, { name: 'AppxSignature.p7x', data: 'PKCX signature' }]);
+  });
+
+  test('reads identity, version, signature and the TEST identity from the package itself', async () => {
+    const { readMsixInfo } = await import('../src/services/msix.js');
+    const file = (buf) => {
+      const p = path.join(dataDir, `probe-${crypto.randomUUID()}.msix`);
+      fs.writeFileSync(p, buf);
+      return p;
+    };
+    const store = readMsixInfo(file(storeMsix));
+    assert.deepEqual(
+      [store.identityName, store.publisher, store.version, store.architecture, store.displayName, store.publisherDisplayName, store.signed, store.test, store.bundle],
+      ['12345ReyvenTechnologies.DocGenDesktop', 'CN=1A2B3C4D-AAAA-BBBB-CCCC-123456789ABC', '3.9.0.0', 'x64', 'DocGen Desktop', 'Reyven Technologies', false, false, false],
+    );
+    assert.equal(readMsixInfo(file(testMsix)).test, true);
+    const signed = readMsixInfo(file(signedMsix));
+    assert.equal(signed.signed, true);
+    assert.equal(signed.publisher, 'CN=Reyven Technologies, O=Reyven Technologies, C=IN', 'stored (not deflated) manifest too');
+    const bundle = readMsixInfo(file(makeZip([{ name: 'AppxMetadata/AppxBundleManifest.xml', data: appxManifest('Reyven.Bundle', 'CN=X', '3.9.1.0') }])));
+    assert.deepEqual([bundle.identityName, bundle.version, bundle.bundle], ['Reyven.Bundle', '3.9.1.0', true]);
+    assert.ok(readMsixInfo(file(Buffer.from('MZ not a zip at all'))).error);
+    assert.ok(readMsixInfo(file(makeZip([{ name: 'readme.txt', data: 'hello' }]))).error);
+  });
+
+  test('Microsoft Store slot: upload, identity shown, admin-only download, never public', async () => {
+    assert.equal((await upload('/downloads/microsoft-store', 'DocGen.exe', 'MZ')).status, 400, 'only .msix / .msixbundle');
+    assert.equal((await upload('/downloads/microsoft-store', 'DocGen.msix', 'not a package')).status, 400, 'must be a real MSIX');
+    const up = await upload('/downloads/microsoft-store', 'DocGen_3.9.0_x64.msix', storeMsix);
+    assert.equal(up.status, 201);
+    const pkg = (await up.json()).storePackage;
+    assert.deepEqual([pkg.fileName, pkg.msix.identityName, pkg.msix.version, pkg.msix.signed, pkg.msix.test], ['DocGen_3.9.0_x64.msix', '12345ReyvenTechnologies.DocGenDesktop', '3.9.0.0', false, false]);
+    assert.equal((await api('GET', '/api/admin/downloads', { token: t })).body.storePackage.msix.identityName, '12345ReyvenTechnologies.DocGenDesktop');
+
+    assert.equal((await fetch(`${base}/api/admin/downloads/microsoft-store/file`)).status, 401, 'not without signing in');
+    const got = await fetch(`${base}/api/admin/downloads/microsoft-store/file`, { headers: { Authorization: `Bearer ${t}` } });
+    assert.equal(got.status, 200);
+    assert.match(got.headers.get('content-disposition'), /DocGen_3\.9\.0_x64\.msix/);
+    assert.ok(Buffer.from(await got.arrayBuffer()).equals(storeMsix));
+    // Not a platform: no customer or public route serves it.
+    assert.equal((await fetch(`${base}/api/free-download/microsoft-store`)).status, 404);
+    assert.ok(!(await api('GET', '/api/free-download')).body.files.some((f) => /\.msix$/.test(f.fileName || '')));
+
+    // The TEST package (no Partner Center identity) is accepted but flagged.
+    const test = await (await upload('/downloads/microsoft-store', 'DocGen_3.9.0_x64-TEST.msix', testMsix)).json();
+    assert.equal(test.storePackage.msix.test, true);
+    assert.equal(fs.readdirSync(path.join(dataDir, 'downloads', 'microsoft-store')).length, 1, 'a new upload replaces the old one');
+
+    const del = await fetch(`${base}/api/admin/downloads/microsoft-store`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
+    assert.equal(del.status, 204);
+    assert.equal((await api('GET', '/api/admin/downloads', { token: t })).body.storePackage, null);
+    assert.equal((await fetch(`${base}/api/admin/downloads/microsoft-store/file`, { headers: { Authorization: `Bearer ${t}` } })).status, 404);
+  });
+
+  test('Windows installer and free trial take a signed .msix; an unsigned one is refused (Windows would not install it)', async () => {
+    const unsigned = await upload('/downloads/windows', 'DocGen.msix', storeMsix);
+    assert.equal(unsigned.status, 400);
+    assert.equal((await unsigned.json()).error.code, 'MSIX_UNSIGNED');
+    assert.equal((await upload('/downloads/free-trial/windows', 'DocGen-trial.msix', 'junk')).status, 400);
+
+    const up = await upload('/downloads/windows', 'DocGen_3.9.0_x64.msix', signedMsix);
+    assert.equal(up.status, 201);
+    assert.equal((await up.json()).installer.msix.signed, true);
+    const trial = await upload('/downloads/free-trial/windows', 'DocGen_Trial.msix', signedMsix);
+    assert.equal(trial.status, 201);
+    const res = await fetch(`${base}/api/free-download/windows`);
+    assert.match(res.headers.get('content-disposition'), /DocGen_Trial\.msix/);
+    const admin = (await api('GET', '/api/admin/downloads', { token: t })).body;
+    assert.ok(admin.platforms.find((p) => p.id === 'windows').extensions.includes('.msix'));
+    assert.equal(admin.installers.find((i) => i.platform === 'windows').msix.identityName, 'ReyvenTechnologies.DocGen');
+  });
+});

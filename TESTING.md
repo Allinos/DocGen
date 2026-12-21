@@ -1,5 +1,12 @@
 # DocGen — test results
 
+Admin → Downloads → **Microsoft Store package (MSIX)** and `.msix` in the Windows slots, **21 December 2026**: server
+`npm test` **109 / 109** (the MSIX reader — identity, version, signature, TEST identity, bundles, a file that is not a
+package; the Store slot — upload, wrong types refused, admin-only download, never public, replace, remove; an unsigned
+`.msix` refused for customers and the free trial, a signed one accepted and served), `test:portal` **274 / 274** (the
+TEST package flagged, the Partner Center identity shown, the package downloaded back by the admin, an unsigned `.msix`
+refused as the customers' Windows installer).
+
 Microsoft Store package, **21 December 2026**: GitHub Actions *DocGen build* (run 50746924018, Windows job) packed
 `DocGen_3.8.7_x64-TEST.msix` with the Windows SDK's `makeappx` (manifest checked against the MSIX schema); the MSIX_*
 repository variables were not set yet, so it is the TEST identity.
