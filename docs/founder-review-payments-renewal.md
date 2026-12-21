@@ -87,7 +87,7 @@ Gaps:
 > (free account's name and mobile filled in, renewal signed in by the phone's license); "Back to DocGen" (or switching
 > back) switches Premium on by itself and marks the Firebase account as paid — no key, no password. The server switch
 > `ANDROID_WEB_PURCHASE=off` hides buying in the Android app without an app update. **Still open:** confirm the Play
-> payments programme (section 2.3); partner referrals for Play installs (Install Referrer, `/r/CODE?to=android`); and a new
+> payments programme (section 2.3) and a new
 > Android release (raise the version in `pubspec.yaml`, `config.dart` and the web app) to ship it.
 
 | # | Bug | Evidence | Impact |
@@ -196,7 +196,7 @@ This is well built for **"click → buy on the website in the same browser."**
 | Leak | Why | Fix |
 |---|---|---|
 | **Desktop free download** | Customer downloads the trial, buys inside the app 2–3 weeks later. The app opens `/register` with no ref. Credit survives only if it's the same default browser, within 30 days | The purchase hand-off (4.1) sends the code the app stored. Also set a **first-party cookie** `dg_ref` in the `/r/` redirect so the server can read it |
-| **Android / Play Store** | `/r/` lands on the home page. A Play install loses the code completely | `/r/CODE?to=android` → Play URL with `&referrer=ref%3DCODE`. Read it with the **Play Install Referrer API** in the Flutter app and pass it in the upgrade hand-off |
+| **Android / Play Store** | `/r/` lands on the home page. A Play install loses the code completely | *Not needed (founder decision, 21 Dec 2026): partner referrals are not tracked for Play Store installs.* |
 | **Cross-device** (partner sends on WhatsApp, customer buys on the shop PC) | localStorage is per browser | Optional **"Partner code"** field on checkout (prefilled when known). Partners in India often visit shops in person, so a code they can say out loud matters |
 | **Only one landing page** | `/r/CODE` always opens `/` | Allow listed destinations: `?to=offer|buy|free-download|mobile|android` |
 | **30-day window** | Shorter than a 15-day trial plus the time a small shop takes to decide | 60–90 days. State it in the Partner Terms |
@@ -221,7 +221,7 @@ Add to the admin dashboard (the data is already collected):
 |---|---|---|
 | **P0 — this week** | Bug A (clear `NO_PASSWORD` in app login + "email me a link"), Bug B (refresh moves to the customer's active license; `/buy` defaults to renewing), Bug C (`/register` → real free sign-up for the web trial), Bug E (keep the old domain serving the API) | Small: about 1–2 days |
 | **P1 — done** | Purchase hand-off with auto-activation on desktop and web app; **Buy/Renew button with price** on every lock and trial screen; clickable day counter; renewal reminder emails with one-click renew | Medium: about 1–1.5 weeks |
-| **P2** | Android: hand-off + App Link return + Firebase uid link; confirm the Play payments policy; Play Install Referrer for partners; `/r/CODE?to=`; `dg_ref` cookie; partner code field; 60–90 day window | Medium |
+| **P2** | Android: hand-off + App Link return + Firebase uid link; confirm the Play payments policy; `/r/CODE?to=`; `dg_ref` cookie; partner code field; 60–90 day window | Medium |
 | **P3** | Passwordless login (email code, then SMS/WhatsApp OTP); read-only mode after expiry; grace period; reyven.in ↔ DocGen partner sign-up integration; dashboard metrics in section 6 | Medium–large |
 
 Doing P0 and P1 alone turns renewal from **~10 steps with a password reset** into **3 taps with no password and no key**,
