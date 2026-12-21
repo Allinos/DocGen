@@ -10,6 +10,7 @@ import { createApp } from './app.js';
 import { hashPassword, loadLicenseKeys } from './lib/security.js';
 import { seedDefaults } from './services/common.js';
 import { mailEnabled, mailProblem } from './services/mail.js';
+import { startRenewalReminders } from './services/reminders.js';
 
 async function bootstrapAdmin(knex) {
   const [{ count }] = await knex('admins').count({ count: '*' });
@@ -58,6 +59,7 @@ if (config.portalDev) {
   });
 }
 server.on('request', createApp(knex, { vite }));
+startRenewalReminders(knex);
 server.listen(config.port, () => {
   console.log(`DocGen server listening on http://localhost:${config.port}`);
   console.log(`Portal: http://localhost:${config.port}/ · Admin: http://localhost:${config.port}/admin${vite ? ' (live reload)' : ''}`);

@@ -351,6 +351,14 @@ try {
   await page.getByText('1095 days left').waitFor();
   check(true, 'My License: 1095 days left after the extension');
 
+  // A signed-in customer who opens /buy (an ad, the home page) is offered the renewal of the license they have, not a second key.
+  await page.goto(`${base}/buy?product=1`);
+  await page.getByTestId('co-renew-instead').waitFor();
+  check((await page.getByTestId('co-pay').textContent()).includes('additional license'), '/buy when signed in: renewing comes first, a new license is "additional"');
+  await page.getByTestId('co-renew').click();
+  await page.getByTestId('service-card').waitFor();
+  check(page.url().includes('/account/services?extend='), '/buy → Renew my license opens Services with that license chosen');
+
   // Client panel → Help & Support: a new request and its conversation.
   await page.getByTestId('nav-help-support').click();
   await page.getByTestId('new-request').click();
@@ -1072,6 +1080,105 @@ try {
   await androidPage.getByTestId('co-name').waitFor();
   check((await androidPage.getByTestId('co-name').inputValue()) === 'Ravi Kumar' && (await androidPage.getByTestId('co-phone').inputValue()) === '98765 43210', 'checkout from the Android app: name and mobile filled in');
   await fromApp.close();
+
+  console.log('Buying and renewing from inside the app (payment link), and the renewal email link');
+  // Buying and renewing from inside the app: the app's payment link (/pay/<id>) — no key to type, no password.
+  {
+    const post = async (url, body, token) =>
+      (await fetch(`${base}${url}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) })).json();
+    const freshPage = async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await routePixel(ctx);
+      const pg = await ctx.newPage();
+      await pg.route('https://checkout.razorpay.com/v1/checkout.js', (route) => route.fulfill({ contentType: 'application/javascript', body: fakeCheckoutJs }));
+      return { ctx, pg };
+    };
+
+    // 1. A trial computer taps Buy: the browser opens checkout for that computer; after paying, the app has its license.
+    const pc = { deviceId: 'e2e-front-desk-0001', deviceName: 'Front Desk PC', platform: 'windows', appVersion: '3.9.0' };
+    const offer = await (await fetch(`${base}/api/app/offer`)).json();
+    check(offer.product.prices.find((p) => p.id === offer.product.recommendedPriceId)?.durationDays === 365, 'app price list: 1 year shown first');
+    const link = await post('/api/app/purchase-link', pc);
+    const a = await freshPage();
+    await a.pg.goto(link.url);
+    await a.pg.getByTestId('checkout-form').waitFor();
+    check(a.pg.url().endsWith('/buy') && (await a.pg.getByTestId('handoff-banner').textContent()).includes('Front Desk PC'), "the app's Buy link opens the checkout for that computer");
+    check((await post('/api/app/purchase-status', { handoff: link.handoff, deviceId: pc.deviceId })).status === 'waiting', 'the app waits while the customer pays');
+    await a.pg.getByLabel('Full name').fill('Kiran Rao');
+    await a.pg.getByLabel('Mobile number').fill('9876544444');
+    await a.pg.getByLabel('Email address').fill('kiran.handoff@example.com');
+    await a.pg.getByTestId('accept-terms').check();
+    await a.pg.getByTestId('co-pay').click();
+    await a.pg.getByTestId('rzp-pay').click();
+    await a.pg.getByTestId('purchase-success').waitFor();
+    check((await a.pg.getByTestId('handoff-done').textContent()).includes('unlocks by itself') && (await a.pg.getByTestId('download-card').count()) === 0,
+      'after paying: "DocGen on Front Desk PC is being activated", no download / key instructions');
+    await a.pg.screenshot({ path: path.join(shots, '04a3-app-buy-done.png'), fullPage: true });
+    const got = await post('/api/app/purchase-status', { handoff: link.handoff, deviceId: pc.deviceId });
+    check(got.status === 'active' && got.license.status === 'active' && !!got.token, 'the app picks up the license by itself (signed token, no key typed)');
+    await a.ctx.close();
+
+    // 1b. The Android app's Upgrade: the free account's name and mobile filled in; after paying, "Back to DocGen"
+    //     brings the app to the front (android-app manifest: docgen://purchase) and it switches Premium on.
+    const ph = { deviceId: 'm-e2e-android-0001', deviceName: 'Android · Pixel 8', platform: 'android', appVersion: '3.8.8', deviceKind: 'mobile' };
+    const alink = await post('/api/app/purchase-link', { ...ph, source: 'android', contact: { name: 'Sunil Patil', phone: '9876566666' } });
+    const an = await freshPage();
+    await an.pg.goto(alink.url);
+    await an.pg.getByTestId('checkout-form').waitFor();
+    check((await an.pg.getByTestId('handoff-banner').textContent()).includes('DocGen on your phone') && (await an.pg.getByLabel('Full name').inputValue()) === 'Sunil Patil' && (await an.pg.getByLabel('Mobile number').inputValue()) === '9876566666',
+      'Android Upgrade: checkout for the phone, name and mobile from the free account');
+    await an.pg.getByLabel('Email address').fill('sunil.android@example.com');
+    await an.pg.getByTestId('accept-terms').check();
+    await an.pg.getByTestId('co-pay').click();
+    await an.pg.getByTestId('rzp-pay').click();
+    await an.pg.getByTestId('purchase-success').waitFor();
+    check((await an.pg.getByTestId('handoff-back').getAttribute('href')) === 'intent://purchase#Intent;scheme=docgen;package=in.reynrel.docgen;end', 'after paying on the phone: "Back to DocGen" opens the Android app');
+    check((await post('/api/app/purchase-status', { handoff: alink.handoff, deviceId: ph.deviceId })).status === 'active', 'the Android app picks up the license by itself');
+    await an.ctx.close();
+
+    // 2. Later, that computer taps Renew: its license token signs the customer in (they never chose a password),
+    //    Services has that license chosen, and the app gets the same key with a later date.
+    const renew = await post('/api/app/purchase-link', { ...pc, token: got.token });
+    const b = await freshPage();
+    await b.pg.goto(renew.url);
+    await b.pg.getByTestId('service-card').waitFor();
+    check(b.pg.url().includes('/account/services?extend=') && (await b.pg.getByTestId('handoff-banner').textContent()).includes('Renewing DocGen on Front Desk PC'),
+      'Renew in the app: signed in without a password, Services with the license chosen');
+    await b.pg.getByTestId('accept-terms').check();
+    await b.pg.getByTestId('services-pay').click();
+    await b.pg.getByTestId('rzp-pay').click();
+    await b.pg.getByTestId('services-done').waitFor();
+    check(await b.pg.getByTestId('handoff-done').isVisible(), 'after renewing: the app is told to unlock by itself');
+    const renewed = await post('/api/app/purchase-status', { handoff: renew.handoff, deviceId: pc.deviceId });
+    check(renewed.status === 'active' && renewed.license.key === got.license.key && renewed.license.daysLeft > got.license.daysLeft, 'the app gets the renewed license: same key, later date');
+    await b.ctx.close();
+
+    // 3. The renewal reminder email's link: that license, its prices and the payment — no sign-in.
+    const { createKnex } = await import(path.join(here, '../../backend/src/db.js'));
+    const db = createKnex({ databaseUrl: '', sqliteFile: path.join(dataDir, 'docgen.sqlite') });
+    const lic = await db('licenses').where({ code: got.license.key }).first();
+    await db.destroy();
+    const jwt = require('jsonwebtoken');
+    const renewToken = jwt.sign({ sub: String(lic.client_id), lid: lic.id, kind: 'renew' }, fs.readFileSync(path.join(dataDir, 'jwt-secret.txt'), 'utf8').trim(), { expiresIn: '21d' });
+    const c = await freshPage();
+    await c.pg.goto(`${base}/renew?token=${encodeURIComponent(renewToken)}`);
+    await c.pg.getByTestId('renew-license').waitFor();
+    check((await c.pg.getByTestId('renew-license').textContent()).includes(lic.code), 'renewal link: the license is shown without signing in');
+    await c.pg.screenshot({ path: path.join(shots, '04a4-renew-link.png'), fullPage: true });
+    await c.pg.getByTestId('accept-terms').check();
+    await c.pg.getByTestId('renew-pay').click();
+    await c.pg.getByTestId('rzp-pay').click();
+    await c.pg.getByTestId('renew-done').waitFor();
+    const doneText = await c.pg.getByTestId('renew-done-expiry').textContent();
+    check(doneText.includes(String(new Date(Date.parse(lic.expires_at) + 365 * 86400000).getFullYear())), 'renewal link: paid → the same license runs a year longer');
+    await c.pg.goto(`${base}/account`);
+    await c.pg.waitForURL(/\/login/);
+    check(true, 'the renewal link does not sign anyone in');
+    await c.pg.goto(`${base}/pay/0123456789abcdef0123456789abcdef`);
+    await c.pg.getByTestId('pay-link-error').waitFor();
+    check(true, 'an expired app link says to tap Buy / Renew again');
+    await c.ctx.close();
+  }
 
   check(nativeDialogs === 0, 'no browser alert/confirm/prompt boxes were used');
   console.log(`\nAll ${passed} portal checks passed.`);

@@ -31,3 +31,11 @@ export function formatActivationCode(input) {
 }
 
 export const isValidActivationCode = (code) => /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code);
+
+// Buying / renewing from the app (Rust: license.rs → server services/handoffs.js).
+/** Prices for the Buy / Renew buttons, or null offline. `country`: two letters. */
+export const getOffer = (country) => call('license_offer', { country: country || null });
+/** Opens the payment page for this computer in the browser: { url, opened }. */
+export const openPurchaseLink = () => call('license_purchase_link');
+/** { status: 'active', license } once paid · { status: 'waiting' } · { status: 'none' }. */
+export const purchaseStatus = () => call('license_purchase_status');

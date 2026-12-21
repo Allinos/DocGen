@@ -1,5 +1,26 @@
 # DocGen — test results
 
+Android app: Upgrade / Renew from the app, **21 December 2026**: server `npm test` **106 / 106**, `test:android` **83 / 83**
+(+ walk-through, 19 screens), `test:portal` **269 / 269**, `test:mobile` **214 / 214**, Flutter `flutter analyze` clean
+and `flutter test` **22 / 22** — Upgrade shows the price and opens this phone's payment page in the browser (name and
+mobile filled in, still counted as Android); after paying, coming back switches Premium on by itself and marks the free
+account as paid; Premium that ended offers "Renew Premium" (signed in by the phone); "Back to DocGen" opens the app;
+`ANDROID_WEB_PURCHASE=off` hides buying in the Android app only.
+
+Buying and renewing from inside the apps, **21 December 2026**: server `npm test` **104 / 104**, `test:portal`
+**266 / 266**, `test:mobile` **214 / 214**, desktop `npm test` **48 / 48**, `npm run test:rust` **21 / 21**, desktop
+end-to-end (`xvfb-run -a node e2e/run.mjs`) **289 / 289** — Buy / Renew with the price on the lock screen, in
+Settings → License and on the day counter; the payment page opens for that device (signed in by the app's license or
+trial, no password); after paying, the desktop app and the browser app unlock by themselves (no key, no "check
+again"); "Waiting for your payment" until a bank transfer is confirmed; renewal reminder emails (30 / 7 / 1 day
+before, 3 / 14 days after) with a one-click `/renew` link that pays without signing in.
+
+Renewal & sign-in fixes, **21 December 2026**: server `npm test` **95 / 95**, `test:portal` **254 / 254**, `test:mobile`
+**205 / 205**, desktop `npm test` **48 / 48** — the apps' sign-in says "no password yet" (use the key, or create a password)
+instead of "Incorrect email or password"; an expired license moves to the customer's new license at "check again"
+(not when that license is full or the account is suspended); signed-in `/buy` offers "Renew my license" first; the browser
+app's "Create a free account" signs up inside the app and starts the trial, keeping the website's ad tags / partner code.
+
 Last full run: **12 December 2026** (15-day trial then 3 free documents for good on desktop and in the browser app;
 "Other Documents"; "Non-Tax Bill"; the shorter first start (Country → Business → Template, 4 document types per
 business, "More document types" in the chooser); per-country tax rates and phone codes; prices per country in local

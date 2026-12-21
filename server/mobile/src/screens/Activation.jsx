@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Field, Input, useUi } from '../components/ui.jsx';
 import InstallBanner from '../components/InstallBanner.jsx';
-import { activateWithKey, activateWithLogin, formatKey, refresh, signOut, startTrial } from '../lib/license.js';
+import BuyButton, { PaymentWaiting } from '../components/BuyButton.jsx';
+import { activateWithKey, activateWithLogin, formatKey, refresh, signOut, signUpAndStartTrial, startTrial } from '../lib/license.js';
 import { native } from '../lib/native.js';
 import { shortDate, useApp } from '../data.jsx';
 
@@ -26,9 +27,21 @@ export default function Activation({ onDone, message, trial, embedded = false })
   const [key, setKey] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // 'signup' (inside the Free trial tab): a new free account, made here so the visitor never leaves the app.
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(message || '');
-  const valid = mode === 'key' ? /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key) : email.includes('@') && password.length > 0;
+  const valid =
+    mode === 'key'
+      ? /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)
+      : mode === 'signup'
+        ? name.trim().length >= 2 && email.includes('@') && password.length >= 8
+        : email.includes('@') && password.length > 0;
+  const choose = (next) => {
+    setError('');
+    setMode(next);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -36,6 +49,7 @@ export default function Activation({ onDone, message, trial, embedded = false })
     setError('');
     try {
       if (mode === 'key') await activateWithKey(key);
+      else if (mode === 'signup') await signUpAndStartTrial({ name: name.trim(), email: email.trim(), phone: phone.trim(), password });
       else if (mode === 'trial') await startTrial(email.trim(), password);
       else await activateWithLogin(email.trim(), password);
       await onDone();
@@ -50,28 +64,35 @@ export default function Activation({ onDone, message, trial, embedded = false })
     <div className={embedded ? 'card form' : 'gate'} data-testid="activation">
       {!embedded && <Logo />}
       <div>
-        <h1 className={embedded ? 'card-h' : ''}>{mode === 'trial' ? 'Try DocGen free for 15 days' : 'Activate DocGen'}</h1>
+        <h1 className={embedded ? 'card-h' : ''}>{mode === 'trial' || mode === 'signup' ? 'Try DocGen free for 15 days' : 'Activate DocGen'}</h1>
         <p className="muted">
-          {mode === 'trial'
+          {mode === 'signup'
+            ? 'Create your free DocGen account. Every feature for 15 days, then 3 more documents for free. No payment needed. Your documents stay on this device.'
+            : mode === 'trial'
             ? 'Sign in with your free DocGen account. Every feature for 15 days, then 3 more documents for free. Your documents stay on this device.'
             : 'Enter your license key once. DocGen remembers it on this device while the license is valid.'}
         </p>
       </div>
+      {!embedded && <PaymentWaiting />}
       {trial && !embedded && (
-        <div className="alert alert-warn" data-testid="trial-ended">
-          Your free trial has ended and the {trial.freeDocsLimit} free documents are used. Your documents are kept — enter a license key to continue.
-        </div>
+        <>
+          <div className="alert alert-warn" data-testid="trial-ended">
+            Your free trial has ended and the {trial.freeDocsLimit} free documents are used. Your documents are kept — buy DocGen to continue. It unlocks by
+            itself once paid.
+          </div>
+          <BuyButton testId="trial-ended-buy" renew={false} />
+        </>
       )}
       <div className="segmented" role="tablist">
         {canTry && (
-          <button className={mode === 'trial' ? 'active' : ''} onClick={() => setMode('trial')} role="tab" aria-selected={mode === 'trial'} data-testid="mode-trial">
+          <button className={mode === 'trial' || mode === 'signup' ? 'active' : ''} onClick={() => choose('trial')} role="tab" aria-selected={mode === 'trial' || mode === 'signup'} data-testid="mode-trial">
             Free trial
           </button>
         )}
-        <button className={mode === 'key' ? 'active' : ''} onClick={() => setMode('key')} role="tab" aria-selected={mode === 'key'} data-testid="mode-key">
+        <button className={mode === 'key' ? 'active' : ''} onClick={() => choose('key')} role="tab" aria-selected={mode === 'key'} data-testid="mode-key">
           License key
         </button>
-        <button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')} role="tab" aria-selected={mode === 'login'} data-testid="mode-login">
+        <button className={mode === 'login' ? 'active' : ''} onClick={() => choose('login')} role="tab" aria-selected={mode === 'login'} data-testid="mode-login">
           Email & password
         </button>
       </div>
@@ -90,6 +111,21 @@ export default function Activation({ onDone, message, trial, embedded = false })
               data-testid="license-key"
             />
           </Field>
+        ) : mode === 'signup' ? (
+          <>
+            <Field label="Your name">
+              <Input placeholder="Full name" value={name} onChange={setName} autoComplete="name" data-testid="signup-name" />
+            </Field>
+            <Field label="Email">
+              <Input placeholder="you@example.com" type="email" value={email} onChange={setEmail} autoComplete="email" data-testid="signup-email" />
+            </Field>
+            <Field label="Mobile number (optional)">
+              <Input placeholder="98765 43210" type="tel" value={phone} onChange={setPhone} autoComplete="tel" data-testid="signup-phone" />
+            </Field>
+            <Field label="Choose a password" hint="At least 8 characters. You sign in with it on your other devices.">
+              <Input placeholder="Password" type="password" value={password} onChange={setPassword} autoComplete="new-password" data-testid="signup-password" />
+            </Field>
+          </>
         ) : (
           <>
             <Field label="Email">
@@ -106,17 +142,34 @@ export default function Activation({ onDone, message, trial, embedded = false })
           </div>
         )}
         <button className="btn btn-primary btn-block" disabled={!valid || busy} data-testid="activate">
-          {busy ? (mode === 'trial' ? 'Starting…' : 'Activating…') : mode === 'trial' ? 'Start free trial' : 'Activate'}
+          {busy ? (mode === 'trial' || mode === 'signup' ? 'Starting…' : 'Activating…') : mode === 'signup' ? 'Create account & start free trial' : mode === 'trial' ? 'Start free trial' : 'Activate'}
         </button>
         {mode === 'trial' && (
           <p className="small muted center" style={{ margin: 0 }}>
-            No account? <a href="/register">Create a free account</a> — it takes a minute.
+            No account?{' '}
+            <button type="button" className="link-btn" onClick={() => choose('signup')} data-testid="signup-open">
+              Create a free account
+            </button>{' '}
+            — it takes a minute.
+          </p>
+        )}
+        {mode === 'signup' && (
+          <p className="small muted center" style={{ margin: 0 }}>
+            Already have an account?{' '}
+            <button type="button" className="link-btn" onClick={() => choose('trial')} data-testid="signup-signin">
+              Sign in
+            </button>
           </p>
         )}
       </form>
-      <p className="small muted center">
-        No license yet? <a href="/account/services">Buy DocGen</a> · One license works on your computer and on your phones.
-      </p>
+      {!embedded && !trial && (
+        <div className="buy-line">
+          <BuyButton className="btn btn-block" testId="activation-buy" renew={false} />
+          <p className="small muted center" style={{ margin: 0 }}>
+            No license yet? One license works on your computer and on your phones. DocGen unlocks by itself once paid.
+          </p>
+        </div>
+      )}
       {!embedded && <InstallBanner />}
     </div>
   );
@@ -130,7 +183,7 @@ export function Locked() {
   const l = lic.license;
   const text =
     lic.state === 'expired'
-      ? `Your DocGen license expired on ${shortDate(l.expiresAt)}. Extend it in your account, then tap “Check again”. Your documents are safe on this phone.`
+      ? `Your DocGen license ended on ${shortDate(l.expiresAt)}. Renew it here — DocGen unlocks by itself once paid. Your documents are safe on this device.`
       : lic.state === 'blocked'
         ? 'Your DocGen license is not active. Please contact info.reyven@gmail.com.'
         : 'DocGen needs to check your license once. Please connect to the internet and tap “Check again”.';
@@ -151,11 +204,8 @@ export function Locked() {
       <Logo />
       <h1>{lic.state === 'offline' ? 'Connect to the internet' : 'License not active'}</h1>
       <div className={`alert ${lic.state === 'offline' ? 'alert-info' : 'alert-warn'}`}>{text}</div>
-      {lic.state === 'expired' && (
-        <a className="btn btn-primary btn-block" href={`/account/services`}>
-          Extend license
-        </a>
-      )}
+      <PaymentWaiting />
+      {lic.state === 'expired' && <BuyButton testId="renew-online" renew />}
       <button className="btn btn-block" onClick={again} disabled={busy} data-testid="check-again">
         {busy ? 'Checking…' : 'Check again'}
       </button>
@@ -197,12 +247,11 @@ export function TrialSection() {
         </dl>
         <p className="small muted">
           After the {t.days}-day trial you can create {t.freeDocsLimit} more documents for free, in total — deleting a document does not give it back.
-          Buy DocGen for unlimited documents on this browser, your computer and your phones.
+          Buy DocGen for unlimited documents on this browser, your computer and your phones. It unlocks here by itself once paid.
         </p>
+        <PaymentWaiting />
         <div className="grid-2" style={{ marginTop: 14 }}>
-          <a className="btn btn-primary" href="/account/services" data-testid="trial-buy">
-            Buy DocGen
-          </a>
+          <BuyButton className="btn btn-primary" testId="trial-buy" renew={false} />
           <button
             className="btn"
             data-testid="trial-check"

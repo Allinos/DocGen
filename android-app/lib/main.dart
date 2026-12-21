@@ -23,6 +23,9 @@ import 'printer.dart';
 import 'phone.dart';
 import 'pin.dart';
 
+/// Sent to the web app when DocGen comes back to the front (it listens for 'docgen:resume').
+const resumeScript = "window.dispatchEvent(new Event('docgen:resume'));";
+
 final _server = InAppLocalhostServer(port: AppConfig.localPort, documentRoot: 'assets/web', shared: true);
 
 Future<void> main() async {
@@ -70,6 +73,9 @@ class _DocGenAppState extends State<DocGenApp> with WidgetsBindingObserver {
 
   /// A screen of the web app to open (a tapped due date reminder: /doc/12).
   final _openPath = ValueNotifier<String?>(null);
+
+  /// Counts the times DocGen came back to the front: the web app then checks a payment made in the browser.
+  final _resumed = ValueNotifier<int>(0);
   late final _bridge = Bridge(accounts: widget.accounts, pins: widget.pins, ads: _ads, dues: _dues, printers: Printers());
 
   @override
@@ -83,6 +89,7 @@ class _DocGenAppState extends State<DocGenApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _openPath.dispose();
+    _resumed.dispose();
     super.dispose();
   }
 
@@ -92,6 +99,7 @@ class _DocGenAppState extends State<DocGenApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       _leftAt ??= DateTime.now();
     } else if (state == AppLifecycleState.resumed) {
+      _resumed.value++;
       final away = _leftAt == null ? Duration.zero : DateTime.now().difference(_leftAt!);
       _leftAt = null;
       if (away >= AppConfig.lockAfter) {
@@ -117,7 +125,7 @@ class _DocGenAppState extends State<DocGenApp> with WidgetsBindingObserver {
       home: Stack(
         children: [
           // The web app stays alive under the lock screen, so unlocking is instant.
-          WebHost(bridge: _bridge, ads: _ads, openPath: _openPath),
+          WebHost(bridge: _bridge, ads: _ads, openPath: _openPath, resumed: _resumed),
           if (_locked)
             Positioned.fill(
               child: LockScreen(
@@ -134,10 +142,13 @@ class _DocGenAppState extends State<DocGenApp> with WidgetsBindingObserver {
 }
 
 class WebHost extends StatefulWidget {
-  const WebHost({super.key, required this.bridge, required this.ads, required this.openPath});
+  const WebHost({super.key, required this.bridge, required this.ads, required this.openPath, this.resumed});
   final Bridge bridge;
   final AdsController ads;
   final ValueNotifier<String?> openPath;
+
+  /// Changes when DocGen comes back to the front (see [resumeScript]).
+  final ValueListenable<int>? resumed;
 
   @override
   State<WebHost> createState() => _WebHostState();
@@ -159,12 +170,21 @@ class _WebHostState extends State<WebHost> {
   void initState() {
     super.initState();
     widget.openPath.addListener(_open);
+    widget.resumed?.addListener(_resume);
   }
 
   @override
   void dispose() {
     widget.openPath.removeListener(_open);
+    widget.resumed?.removeListener(_resume);
     super.dispose();
+  }
+
+  /// Back from the browser (a payment): the web app checks it and unlocks by itself (server/mobile/src/App.jsx).
+  void _resume() {
+    final web = _web;
+    if (web == null || !_loaded) return;
+    web.evaluateJavascript(source: resumeScript);
   }
 
   /// Opens a screen of the web app (from a notification) once the page is ready.

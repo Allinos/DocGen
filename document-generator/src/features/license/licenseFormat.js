@@ -3,6 +3,19 @@
 export const date = (iso) =>
   iso ? new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
+/** "₹1,250 / year", "$39 for 2 years" — the recommended option of the offer, or ''. Also used by the web app. */
+export function priceText(offer) {
+  const p = offer?.prices?.find((x) => x.id === offer.recommendedPriceId) || offer?.prices?.[0];
+  if (!p) return '';
+  let amount;
+  try {
+    amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: offer.currency || 'INR', maximumFractionDigits: Number.isInteger(p.price) ? 0 : 2 }).format(p.price);
+  } catch {
+    amount = `${offer.currency} ${p.price}`;
+  }
+  return p.durationDays === 365 ? `${amount} / year` : p.durationDays ? `${amount} for ${p.period}` : amount;
+}
+
 /** Short text for the sidebar chip / banner. */
 export function licenseSummary(license) {
   if (!license) return { tone: 'muted', text: '' };

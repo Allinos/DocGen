@@ -18,6 +18,7 @@ import OrderDocsPage from './features/orderdocs/OrderDocsPage.jsx';
 import OrderDocEditor from './features/orderdocs/OrderDocEditor.jsx';
 import AdManager from './features/ads/AdManager.jsx';
 import ActivationRequired, { FreeDocsNotice } from './features/license/ActivationRequired.jsx';
+import { PurchaseProvider } from './features/license/Purchase.jsx';
 import { useServerSync } from './hooks/useServerSync.js';
 import { useKeyboardNav } from './hooks/useKeyboardNav.js';
 
@@ -134,7 +135,9 @@ export default function App() {
     <UiProvider>
       <AppDataProvider>
         <RouterProvider>
-          <Shell />
+          <PurchaseProvider>
+            <Shell />
+          </PurchaseProvider>
         </RouterProvider>
       </AppDataProvider>
     </UiProvider>

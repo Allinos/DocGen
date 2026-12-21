@@ -17,6 +17,9 @@ import CountryPicker, { payMethods, useCountrySite } from '../../components/Coun
 import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
 import { licenseLength } from './ProductPage.jsx';
 import { PriceTiles } from './Services.jsx';
+import { sortLicenses } from './ClientHome.jsx';
+import { HandoffBanner, HandoffDone } from './AppHandoff.jsx';
+import { getHandoff } from '../../handoff.js';
 import { planCards, recommendedPlan } from './ProductPage.jsx';
 
 /** The price chosen at first: the 1-year plan when there is one, else the first price. */
@@ -77,6 +80,8 @@ function OrderSummary({ product, price, pricing }) {
 /** Shown after a successful payment: the customer is signed in. */
 export function PurchaseSuccess({ result, emailEnabled, email }) {
   const l = result.license;
+  // Bought from an app's Buy button: the app activates itself, so the key and the download come second.
+  const [fromApp] = useState(() => !!getHandoff());
   return (
     <div className="success" data-testid="purchase-success">
       <span className="success-icon">
@@ -86,6 +91,7 @@ export function PurchaseSuccess({ result, emailEnabled, email }) {
         <h1>Payment successful — thank you!</h1>
         <p className="muted">Your DocGen license is ready{emailEnabled ? `. We have also emailed it to ${email}.` : '.'}</p>
       </div>
+      <HandoffDone />
       <div className="card">
         <span className="muted small">Your license code</span>
         <div className="code-box">
@@ -101,8 +107,8 @@ export function PurchaseSuccess({ result, emailEnabled, email }) {
           <dd>{l.maxDevices}</dd>
         </dl>
       </div>
-      <DownloadCard />
-      <div className="card how">
+      {!fromApp && <DownloadCard />}
+      <div className="card how" hidden={fromApp}>
         <strong>Start in 2 minutes</strong>
         <ol>
           <li>Download and install DocGen, then open it.</li>
@@ -127,15 +133,31 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
   const { client } = useAuth();
   const navigate = useNavigate();
   const { pay, element } = usePayment();
-  // The Android app's Upgrade button passes the free account's name and mobile (?name=&phone=) to save typing.
+  // The Android app's Upgrade passes the free account's name and mobile to save typing: in its payment link
+  // (handoff.js), or as ?name=&phone= in older versions.
   const [form, setForm] = useState(() => {
     const q = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
-    return { name: (q.get('name') || '').slice(0, 120), phone: (q.get('phone') || '').slice(0, 20), email: '' };
+    const h = typeof window === 'undefined' ? null : getHandoff();
+    return { name: (q.get('name') || h?.name || '').slice(0, 120), phone: (q.get('phone') || h?.phone || '').slice(0, 20), email: '' };
   });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const signedIn = !!client.user;
+  // A signed-in customer who already has a license is renewing, nearly always: buying here would give them a second
+  // license with a new key, and the app on their computer would stay on the old one. Offer the renewal first.
+  const [renewable, setRenewable] = useState(null);
+  useEffect(() => {
+    if (!signedIn) return setRenewable(null);
+    let live = true;
+    clientApi
+      .get('/licenses')
+      .then((r) => live && setRenewable(sortLicenses(r.licenses || []).find((l) => !l.lifetime && ['active', 'expired'].includes(l.status)) || null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
 
   useEffect(() => {
     if (client.user) setForm({ name: client.user.name, phone: client.user.phone, email: client.user.email });
@@ -160,10 +182,10 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
       let started;
       let confirm;
       if (signedIn) {
-        started = await clientApi.post('/checkout', { planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, tracking: pixelCookies(), refCode: getReferralCode() });
+        started = await clientApi.post('/checkout', { planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, tracking: pixelCookies(), refCode: getReferralCode(), handoff: getHandoff()?.id });
         confirm = (body) => clientApi.post(`/payments/${started.payment.id}/confirm`, body);
       } else {
-        started = await clientApi.post('/checkout/start', { ...form, planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, attribution: getAttribution(), tracking: pixelCookies() });
+        started = await clientApi.post('/checkout/start', { ...form, planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, attribution: getAttribution(), tracking: pixelCookies(), handoff: getHandoff()?.id });
         confirm = (body) => clientApi.post('/checkout/confirm', { checkoutToken: started.checkoutToken, ...body });
       }
       onStep(1);
@@ -189,10 +211,11 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
   return (
     <>
       <form className="card form" onSubmit={submit} data-testid="checkout-form">
+        <HandoffBanner />
         {error?.code === 'ACCOUNT_EXISTS' ? (
           <div className="alert alert-info">
             {error.message}{' '}
-            <Link to="/login?next=/buy" data-testid="signin-instead">
+            <Link to="/login?next=/account/services" data-testid="signin-instead">
               Sign in
             </Link>
           </div>
@@ -223,13 +246,25 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
           error={termsError}
         />
         {children}
-        <button className="btn btn-primary btn-lg btn-block" disabled={busy} data-testid="co-pay">
-          {busy ? 'Opening payment…' : payLabel || `Continue to payment · ${money(price.price, product.currency)}`}
+        {renewable && (
+          <div className="alert alert-info" data-testid="co-renew-instead">
+            <span>
+              {renewable.status === 'expired' ? 'Your DocGen license expired on ' : 'You already have DocGen, valid until '}
+              <b>{date(renewable.expiresAt)}</b>. Renew it to keep the same key — DocGen on your computer and phones picks up the new date by
+              itself.
+            </span>
+            <button type="button" className="btn btn-primary btn-block" onClick={() => navigate(`/account/services?extend=${renewable.id}`)} data-testid="co-renew">
+              Renew my license
+            </button>
+          </div>
+        )}
+        <button className={`btn ${renewable ? '' : 'btn-primary'} btn-lg btn-block`} disabled={busy} data-testid="co-pay">
+          {busy ? 'Opening payment…' : renewable ? `Buy an additional license · ${money(price.price, product.currency)}` : payLabel || `Continue to payment · ${money(price.price, product.currency)}`}
         </button>
         {!signedIn && (
           <p className="center small muted">
             Already a customer?{' '}
-            <button type="button" className="link-btn" onClick={() => navigate('/login?next=/account')}>
+            <button type="button" className="link-btn" onClick={() => navigate('/login?next=/account/services')}>
               Sign in to renew
             </button>
           </p>

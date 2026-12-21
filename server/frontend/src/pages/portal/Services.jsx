@@ -14,6 +14,8 @@ import { TERMS_REQUIRED, TermsCheck, usePayment } from '../../components/Payment
 import Icon from '../../components/Icons.jsx';
 import { sortLicenses } from './ClientHome.jsx';
 import { planBadge, planCards, planMath, recommendedPlan } from './ProductPage.jsx';
+import { HandoffBanner, HandoffDone } from './AppHandoff.jsx';
+import { getHandoff } from '../../handoff.js';
 
 const DAY = 86400000;
 
@@ -100,7 +102,7 @@ export default function Services() {
     if (!accepted) return setTermsError(TERMS_REQUIRED);
     setBusy(true);
     try {
-      const started = await clientApi.post('/checkout', { planId: product.id, priceId: price.id ?? undefined, renewLicenseId: license?.id, acceptTerms: true, refCode: getReferralCode() });
+      const started = await clientApi.post('/checkout', { planId: product.id, priceId: price.id ?? undefined, renewLicenseId: license?.id, acceptTerms: true, refCode: getReferralCode(), handoff: getHandoff()?.id });
       const r = await pay(started, (body) => clientApi.post(`/payments/${started.payment.id}/confirm`, body));
       if (r?.license) {
         setDone({ license: r.license, extended: !!license });
@@ -122,6 +124,7 @@ export default function Services() {
         <div className="page-head">
           <h1>{done.extended ? 'License extended' : 'Payment successful'}</h1>
         </div>
+        <HandoffDone />
         <section className="card" data-testid="services-done">
           <div className="code-box">
             <span>
@@ -182,6 +185,7 @@ export default function Services() {
         </div>
       )}
 
+      <HandoffBanner />
       <section className="card service-card" data-testid="service-card">
         <div className="service-head">
           <div>

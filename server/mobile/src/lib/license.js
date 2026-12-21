@@ -15,7 +15,7 @@ import { hashes, verify } from '@noble/ed25519';
 import { sha512 } from '@noble/hashes/sha2.js';
 import { kvDel, kvGet, kvSet } from './db.js';
 import { opened, sealed } from './vault.js';
-import { serverUrl } from './native.js';
+import { native, serverUrl } from './native.js';
 
 export const APP_VERSION = '3.8.7';
 const DAY = 86400000;
@@ -237,6 +237,45 @@ export async function startTrial(email, password) {
   return storeTrial(await call('/trial/start', { email, password, ...(await device()) }));
 }
 
+/**
+ * The ad tags and partner code the website keeps for this visitor (same site, same Local Storage; see
+ * frontend/src/attribution.js: 60 days for ad tags, 30 for a partner code), so a sign-up in the app credits them too.
+ */
+function storedAttribution() {
+  const fresh = (v, days) => v && Date.now() - Date.parse(v.at) < days * 86400000;
+  const read = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const ads = read('docgen.attribution');
+  const ref = read('docgen.referral');
+  const { at: _at, ...tags } = fresh(ads, 60) ? ads : {};
+  return fresh(ref, 30) && ref.code ? { ...tags, ref_code: ref.code } : tags;
+}
+
+/** Create a free DocGen account (name, email, password, mobile) and start the browser trial with it. */
+export async function signUpAndStartTrial({ name, email, phone, password }) {
+  let res;
+  try {
+    res = await fetch(`${serverUrl()}/api/portal/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, phone, password, attribution: storedAttribution() }),
+    });
+  } catch {
+    throw new LicenseError('OFFLINE', 'No internet connection. Connect once to create your account.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (data.error?.code === 'EMAIL_TAKEN') throw new LicenseError('EMAIL_TAKEN', 'You already have an account with this email. Choose “Sign in” and use your password.');
+    throw new LicenseError(data.error?.code || 'ERROR', data.error?.message || 'Something went wrong. Please try again.');
+  }
+  return startTrial(email, password);
+}
+
 /** Update the stored trial from the server (documents used on another browser). Never throws when offline. */
 export async function refreshTrial() {
   const record = await opened(await kvGet(TRIAL_KEY));
@@ -305,4 +344,92 @@ export async function trialStatus() {
     trial,
     message: `Your ${payload.days}-day trial has ended and the ${payload.freeDocsLimit} free documents are used. Buy DocGen, then enter your license key.`,
   };
+}
+
+// ------------------------------------------------------------------ buying / renewing from the web app
+// Same as the desktop app (server services/handoffs.js): Buy / Renew asks the server for a payment link for this
+// browser or phone, the website takes the payment (signed in already when this device has the customer's license or
+// trial), and the app picks the license up by itself when it comes back — no key to type. In the Android app the
+// link opens in the phone's browser (source 'android', the free account's name and mobile filled in), and the app
+// checks when it comes back to the front (android-app/lib/main.dart sends 'docgen:resume').
+
+const PENDING_KEY = 'docgen.mobile.purchase';
+const CLAIM_DAYS = 7;
+
+/**
+ * The price list for the Buy / Renew buttons (country: the business's, else detected by the server):
+ * { product, purchase } — purchase false: buying is switched off for the Android app (server ANDROID_WEB_PURCHASE).
+ * Null offline.
+ */
+export async function getOffer(country = '') {
+  const q = new URLSearchParams({ ...(country ? { country } : {}), ...(native() ? { app: 'android' } : {}) });
+  try {
+    const res = await fetch(`${serverUrl()}/api/app/offer${String(q) ? `?${q}` : ''}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    return { product: body.product || null, purchase: body.purchase !== false };
+  } catch {
+    return null;
+  }
+}
+
+function pendingPurchase() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+    return p && /^[a-f0-9]{32}$/.test(p.id) && Date.now() - p.at < CLAIM_DAYS * DAY ? p : null;
+  } catch {
+    return null;
+  }
+}
+const forgetPurchase = () => {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* storage blocked */
+  }
+};
+
+export const hasPendingPurchase = () => !!pendingPurchase();
+
+/**
+ * A payment link for this device; kept so the license is picked up when the app comes back. Returns its URL.
+ * contact: the Android app's free account { name, phone }, to fill in the checkout.
+ */
+export async function purchaseLink(contact = null) {
+  const held = (await opened(await kvGet('license'))) || (await opened(await kvGet(TRIAL_KEY)));
+  const link = await call('/purchase-link', {
+    ...(await device()),
+    token: held?.token || '',
+    source: native() ? 'android' : 'web',
+    ...(contact ? { contact: { name: String(contact.name || '').slice(0, 120), phone: String(contact.phone || '').slice(0, 30) } } : {}),
+  });
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: link.handoff, at: Date.now() }));
+  } catch {
+    /* storage blocked: the license is still in the account (key in My License) */
+  }
+  return link.url;
+}
+
+/**
+ * The license of the payment started here, once it is paid: stored on this browser like a sign-in.
+ * Returns 'active' (stored now), 'waiting' (not paid yet) or null (nothing pending). Never throws when offline.
+ */
+export async function checkPurchase() {
+  const pending = pendingPurchase();
+  if (!pending) {
+    forgetPurchase();
+    return null;
+  }
+  let response;
+  try {
+    response = await call('/purchase-status', { handoff: pending.id, deviceId: await deviceId() });
+  } catch (e) {
+    if (e.code === 'HANDOFF_EXPIRED') forgetPurchase();
+    return e.code === 'OFFLINE' ? 'waiting' : null;
+  }
+  if (response.status !== 'active') return 'waiting';
+  await store(response);
+  forgetPurchase();
+  return 'active';
 }

@@ -147,6 +147,19 @@ export default function ActivationOptions({ onDone, onSkip }) {
           </button>
           {view === 'login' && (
             <span className="small">
+              {license?.portalUrl && (
+                <>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => openExternal(`${license.portalUrl}/forgot-password`).catch((e) => toast.error(e.message))}
+                    data-testid="forgot-password"
+                  >
+                    Forgot / no password?
+                  </button>
+                  {' · '}
+                </>
+              )}
               No account? <CreateAccountLink />
             </span>
           )}

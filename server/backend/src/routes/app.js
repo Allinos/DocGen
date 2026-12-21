@@ -16,6 +16,9 @@ import { limits } from '../lib/auth.js';
 import { CODE_PATTERN, burnPasswordCheck, loadLicenseKeys, normaliseCode, signLicenseToken, verifyLicenseToken, verifyPassword } from '../lib/security.js';
 import { audit, bumpStat, getAppConfig } from '../services/common.js';
 import { activateOnDevice, daysLeft, effectiveStatus, getLicenseWithPlan, licenseForClient, licenseToken } from '../services/licenses.js';
+import { claimableHandoff, createHandoff, paidPaymentFor } from '../services/handoffs.js';
+import { detectCountry, siteForCountry } from '../services/pricing.js';
+import { cachedSitePayload } from './portal.js';
 
 const device = {
   deviceId: z.string().trim().min(8).max(80).regex(/^[A-Za-z0-9_-]+$/, 'invalid device id'),
@@ -97,6 +100,7 @@ export function appRoutes(knex) {
     const body = parse(loginSchema, req.body);
     const client = await knex('clients').where({ email: body.email }).first();
     const ok = client ? await verifyPassword(body.password, client.password_hash) : await burnPasswordCheck(body.password);
+    if (client && !client.password_hash) throw noPassword();
     if (!client || !ok) throw new ApiError(401, 'INVALID_LOGIN', 'Incorrect email or password.');
     if (client.status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended. Please contact support.');
 
@@ -146,6 +150,15 @@ export function appRoutes(knex) {
     }
     await knex('devices').where({ id: deviceRow.id }).update({ last_seen_at: nowIso() });
     const client = license.client_id ? await knex('clients').where({ id: license.client_id }).first() : null;
+    // The customer renewed by buying a new license instead of extending this one: move this device to it, so
+    // "I have renewed — check again" works without signing in again or typing the new key.
+    if (client && client.status === 'active' && effectiveStatus(license) === 'expired') {
+      const renewed = await moveToRenewedLicense(knex, client, license, deviceRow);
+      if (renewed) {
+        await logActivation(knex, client, renewed, { deviceId: body.deviceId, deviceName: deviceRow.device_name, platform: deviceRow.platform, appVersion: deviceRow.app_version }, req, 'app.renewed_license');
+        return res.json(licenseResponse(renewed, client, body.deviceId, deviceRow.kind));
+      }
+    }
     res.json(licenseResponse(license, client, body.deviceId, deviceRow.kind));
   });
 
@@ -159,6 +172,72 @@ export function appRoutes(knex) {
     res.status(204).end();
   });
 
+  // ------------------------------------------------------------------ buying from inside the app
+  // services/handoffs.js: the app gets a payment link for this device, the website takes the payment, and the app
+  // picks the license up by itself — no key to type, no password.
+
+  /**
+   * What DocGen costs for the app's Buy / Renew buttons: the product's prices in the country's currency (the
+   * company's country in the app, else the same detection as the website), and the option to show first.
+   */
+  r.get('/offer', limits.app, async (req, res) => {
+    // ?app=android: nothing to sell when Buy is switched off for the Android app (config.androidWebPurchase).
+    if (req.query.app === 'android' && !config.androidWebPurchase) return res.set('Cache-Control', 'no-cache').json({ product: null, purchase: false });
+    const country = String(req.query.country || '').toUpperCase().slice(0, 2);
+    const site = siteForCountry(await cachedSitePayload(knex), detectCountry(req, country));
+    const product = site.products?.[0];
+    if (!product) return res.json({ product: null, purchase: true });
+    const prices = product.prices.map((p) => ({ id: p.id, durationDays: p.durationDays, period: p.period, label: p.label, price: p.price }));
+    const pick = prices.find((p) => p.durationDays === 365) || prices[0];
+    res.set('Cache-Control', 'no-cache').json({ product: { id: product.id, name: product.name, currency: product.currency, prices, recommendedPriceId: pick?.id ?? null }, purchase: true });
+  });
+
+  /** A payment link for this device (and the account the app knows, from its license or trial token). */
+  r.post('/purchase-link', limits.app, async (req, res) => {
+    const body = parse(
+      z.object({
+        ...device,
+        token: z.string().max(4000).optional().default(''),
+        source: z.enum(['desktop', 'web', 'android']).optional().default('desktop'),
+        // Android: the free account (Firebase) — fills in the checkout.
+        contact: z.object({ name: z.string().trim().max(120).optional().default(''), phone: z.string().trim().max(30).optional().default('') }).optional().default({}),
+      }),
+      req.body,
+    );
+    if (body.source === 'android' && !config.androidWebPurchase) throw new ApiError(403, 'PURCHASE_OFF', 'Buying is not available in the Android app. Enter your license key instead.');
+    const h = await createHandoff(knex, { device: body, source: body.source, token: body.token, contact: body.contact });
+    await audit(knex, { actorType: 'app', actorId: h.client_id, action: 'app.purchase_link', entity: 'handoff', details: { deviceId: body.deviceId, renewal: !!h.license_id, source: h.source }, ip: clientIp(req) });
+    // utm_source=android: the website counts Android upgrades as before (they used to open /buy?utm_source=android).
+    const url = `${config.portalUrl}/pay/${h.id}${h.source === 'android' ? '?utm_source=android' : ''}`;
+    res.status(201).json({ handoff: h.id, url, renewal: !!h.license_id });
+  });
+
+  /**
+   * Has the payment of this device's link been made? Then activate its license here and return the token, like a
+   * sign-in. Asked by the app every few seconds while the payment page is open, and again at the next start.
+   */
+  r.post('/purchase-status', limits.app, async (req, res) => {
+    const body = parse(z.object({ handoff: z.string().max(40), deviceId: device.deviceId }), req.body);
+    const h = await claimableHandoff(knex, body.handoff, body.deviceId);
+    const payment = await paidPaymentFor(knex, h.id);
+    if (!payment) return res.json({ status: 'waiting' });
+    const license = await getLicenseWithPlan(knex, payment.license_id);
+    const client = license?.client_id ? await knex('clients').where({ id: license.client_id }).first() : null;
+    if (!license || (client && client.status !== 'active')) throw new ApiError(403, 'LICENSE_SUSPENDED', 'This license is not active. Please contact support.');
+    const target = { deviceId: h.device_id, deviceName: h.device_name, platform: h.platform, appVersion: h.app_version, deviceKind: h.device_kind };
+    const result = await knex.transaction(async (trx) => {
+      const activated = await activateOnDevice(trx, license, target);
+      // Bought as a new license while the app was on another one: free that place.
+      if (h.license_id && h.license_id !== activated.id) {
+        await trx('devices').where({ license_id: h.license_id, device_id: h.device_id }).whereNull('released_at').update({ released_at: nowIso() });
+      }
+      if (!h.claimed_at) await trx('purchase_handoffs').where({ id: h.id }).update({ claimed_at: nowIso() });
+      return activated;
+    });
+    if (!h.claimed_at) await logActivation(knex, client, result, target, req, 'app.purchase_activated');
+    res.json({ status: 'active', ...licenseResponse(result, client, h.device_id, h.device_kind) });
+  });
+
   // ------------------------------------------------------------------ web app trial
   // The DocGen web app (the browser app at /app/; not the Android app, which has its own free plan) can be tried
   // free with a customer account: WEB_TRIAL_DAYS days, then WEB_FREE_DOCS more documents in total. Both are kept on
@@ -170,6 +249,7 @@ export function appRoutes(knex) {
     const body = parse(loginSchema, req.body);
     const client = await knex('clients').where({ email: body.email }).first();
     const ok = client ? await verifyPassword(body.password, client.password_hash) : await burnPasswordCheck(body.password);
+    if (client && !client.password_hash) throw noPassword();
     if (!client || !ok) throw new ApiError(401, 'INVALID_LOGIN', 'Incorrect email or password.');
     if (client.status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended. Please contact support.');
     if (!client.web_trial_started_at) {
@@ -267,6 +347,39 @@ function licenseResponse(license, client, deviceId, kind = 'desktop') {
     /** Dashboard → Share: the website (download) link the customer can pass on. Referral codes are for partners only. */
     share: { link: config.portalUrl, mobileLink: `${config.portalUrl}/mobile` },
   };
+}
+
+/**
+ * Accounts made at checkout have no password until the customer creates one. Say so (the website does the same)
+ * instead of "Incorrect email or password", and point to what works right away: the key from the purchase email.
+ */
+function noPassword() {
+  return new ApiError(
+    401,
+    'NO_PASSWORD',
+    `This account has no password yet. Enter the license key from your purchase email instead, or create a password at ${config.portalUrl}/forgot-password and sign in again.`,
+  );
+}
+
+/**
+ * An expired license whose owner has another usable license (bought as a new one rather than as an extension):
+ * activate that one on the same device and free the old place. Null when there is none or its device limit is full.
+ */
+async function moveToRenewedLicense(knex, client, expired, deviceRow) {
+  const device = { deviceId: deviceRow.device_id, deviceName: deviceRow.device_name, platform: deviceRow.platform, appVersion: deviceRow.app_version, deviceKind: deviceRow.kind };
+  return knex.transaction(async (trx) => {
+    const candidates = (await licenseForClient(trx, client.id, deviceRow.device_id)) || [];
+    for (const candidate of candidates.filter((l) => l.id !== expired.id)) {
+      try {
+        const moved = await activateOnDevice(trx, candidate, device);
+        await trx('devices').where({ id: deviceRow.id }).update({ released_at: nowIso() });
+        return moved;
+      } catch (e) {
+        if (e.code !== 'DEVICE_LIMIT') throw e;
+      }
+    }
+    return null;
+  });
 }
 
 /** Why an account cannot activate DocGen: an expired or blocked license, or none bought yet. */

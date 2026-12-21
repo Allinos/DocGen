@@ -11,7 +11,8 @@ import { burnPasswordCheck, hashPassword, passwordFingerprint, signPurposeToken,
 import { audit, getAppConfig, getSiteConfig } from '../services/common.js';
 import { availableDownloads, freeTrialDownloads, getDownloadSettings, isEntitled } from '../services/downloads.js';
 import { mailEnabled, sendPasswordReset, sendPaymentReceipt } from '../services/mail.js';
-import { fulfillPayment, publicLicense } from '../services/licenses.js';
+import { effectiveStatus, fulfillPayment, getLicenseWithPlan, publicLicense } from '../services/licenses.js';
+import { payableHandoff, publicHandoff } from '../services/handoffs.js';
 import { sendPurchase } from '../services/meta.js';
 import { durationLabel, pricesByPlan, publicPrice, resolvePrice } from '../services/products.js';
 import { getProvider, listProviders } from '../payments/index.js';
@@ -53,6 +54,8 @@ export const businessSchema = z.object({
 export const RECENT_SALES_DAYS = 7;
 // Tracking data must never block a sign-up: over-long values are shortened, malformed ones dropped.
 const shortText = (max) => z.string().trim().max(4000).transform((v) => v.slice(0, max)).optional().default('');
+const handoffField = z.string().trim().max(40).optional().default('').catch('');
+
 const attributionSchema = z
   .object({
     utm_source: shortText(60),
@@ -273,6 +276,8 @@ export function portalRoutes(knex) {
         acceptTerms,
         attribution: attributionSchema,
         tracking: trackingSchema,
+        /** The app's payment link (/pay/<id>): the app activates the license by itself once this is paid. */
+        handoff: handoffField,
       }),
       req.body,
     );
@@ -304,7 +309,7 @@ export function portalRoutes(knex) {
       await audit(knex, { actorType: 'client', actorId: client.id, action: 'client.checkout_signup', entity: 'client', entityId: client.id, ip: clientIp(req) });
     }
     const price = await resolvePrice(knex, plan, body.priceId);
-    const started = await startPayment(knex, { client, plan, price, provider, req, tracking: body.tracking, refCode: body.attribution?.ref_code, country: body.country });
+    const started = await startPayment(knex, { client, plan, price, provider, req, tracking: body.tracking, refCode: body.attribution?.ref_code, country: body.country, handoff: body.handoff });
     res.status(201).json({ ...started, checkoutToken: signPurposeToken('checkout', { sub: String(client.id), pid: started.payment.id }, '6h') });
   });
 
@@ -316,10 +321,80 @@ export function portalRoutes(knex) {
     if (!payment) throw new ApiError(400, 'CHECKOUT_EXPIRED', 'This checkout has expired. Please start again.');
     const result = await confirmPayment(knex, payment, rest, req);
     if (!result.license) return res.status(202).json(result);
+    // A renewal paid through an email's renewal link does not sign anyone in (the link may have been forwarded).
+    if (link.ns) return res.json(result);
     const client = await knex('clients').where({ id: payment.client_id }).first();
     if (client.status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. Please contact support.');
     await knex('clients').where({ id: client.id }).update({ last_login_at: nowIso() });
     return res.json({ ...result, token: signSession('client', client), client: publicClient(client) });
+  });
+
+  /**
+   * Renewal links in the reminder emails (/renew?token=…, services/reminders.js): the license and its prices, and
+   * the payment — without signing in. Whoever has the link can only pay for this license's renewal.
+   */
+  const renewalFromLink = async (token) => {
+    const link = verifyPurposeToken(token, 'renew');
+    const license = link && (await getLicenseWithPlan(knex, Number(link.lid)));
+    const client = license && license.client_id === Number(link.sub) ? await knex('clients').where({ id: license.client_id }).first() : null;
+    if (!client) throw new ApiError(400, 'RENEW_LINK_EXPIRED', 'This renewal link has expired. Please sign in to your account to renew.');
+    if (client.status !== 'active' || ['suspended', 'revoked'].includes(license.status)) {
+      throw new ApiError(409, 'LICENSE_BLOCKED', 'This license is suspended. Please contact support before renewing it.');
+    }
+    if (!license.expires_at && license.duration_days === 0) throw new ApiError(409, 'LICENSE_LIFETIME', 'This license is already valid for life.');
+    return { license, client };
+  };
+  r.post('/renew-link/info', limits.auth, async (req, res) => {
+    const { license, client } = await renewalFromLink(req.body?.token);
+    const site = siteForCountry(await cachedSitePayload(knex), detectCountry(req, req.body?.country));
+    const product = site.products.find((p) => p.id === license.plan_id) || site.products[0] || null;
+    res.json({
+      license: { id: license.id, code: license.code, product: license.plan_name, status: effectiveStatus(license), expiresAt: license.expires_at, durationDays: license.duration_days },
+      customer: { name: client.name },
+      product,
+      pricing: site.pricing,
+      emailEnabled: mailEnabled(),
+    });
+  });
+  r.post('/renew-link/checkout', limits.auth, async (req, res) => {
+    const body = parse(
+      z.object({
+        token: z.string().max(2000),
+        priceId: z.coerce.number().int().positive().optional(),
+        country: z.string().trim().max(2).optional().default(''),
+        acceptTerms,
+        tracking: trackingSchema,
+      }),
+      req.body,
+    );
+    const { license, client } = await renewalFromLink(body.token);
+    const plan = await saleProduct(knex, license.plan_id).catch(() => saleProduct(knex));
+    const price = await resolvePrice(knex, plan, body.priceId);
+    const started = await startPayment(knex, { client, plan, price, provider: getProvider(defaultProvider()), renewLicenseId: license.id, req, tracking: body.tracking, country: body.country });
+    res.status(201).json({ ...started, checkoutToken: signPurposeToken('checkout', { sub: String(client.id), pid: started.payment.id, ns: 1 }, '6h') });
+  });
+
+  /**
+   * The app's payment link (/pay/<id>, services/handoffs.js). When the app knew the customer (its license or trial),
+   * the first opening signs them in, so renewing needs no password; `extendLicenseId` is the license to renew.
+   */
+  r.post('/handoff/:id/open', limits.auth, async (req, res) => {
+    const h = await payableHandoff(knex, req.params.id);
+    if (!h) throw new ApiError(404, 'HANDOFF_EXPIRED', 'This payment link has expired. Please open DocGen and tap Buy or Renew again.');
+    let session = null;
+    let client = null;
+    if (h.client_id) {
+      const first = await knex('purchase_handoffs').where({ id: h.id }).whereNull('opened_at').update({ opened_at: nowIso() });
+      client = first ? await knex('clients').where({ id: h.client_id, status: 'active' }).first() : null;
+      if (client) {
+        session = signSession('client', client);
+        await knex('clients').where({ id: client.id }).update({ last_login_at: nowIso() });
+        await audit(knex, { actorType: 'client', actorId: client.id, action: 'client.handoff_login', entity: 'handoff', details: { device: h.device_name }, ip: clientIp(req) });
+      }
+    }
+    const license = h.license_id ? await knex('licenses').where({ id: h.license_id, client_id: h.client_id }).first() : null;
+    const renewable = license && !(license.duration_days === 0 && !license.expires_at) && ['active', 'expired'].includes(effectiveStatus(license));
+    res.json({ handoff: publicHandoff(h), token: session, client: client ? publicClient(client) : null, extendLicenseId: renewable ? license.id : null, known: !!h.client_id });
   });
 
   r.post('/auth/register', limits.auth, async (req, res) => {
@@ -494,6 +569,7 @@ export function portalRoutes(knex) {
         tracking: trackingSchema,
         /** Referral code kept by the website (30 days), if any. */
         refCode: z.string().trim().max(40).optional().default('').catch(''),
+        handoff: handoffField,
       }),
       req.body,
     );
@@ -508,7 +584,7 @@ export function portalRoutes(knex) {
       }
       if (!owned.expires_at && owned.duration_days === 0) throw new ApiError(409, 'LICENSE_LIFETIME', 'This license is already valid for life.');
     }
-    res.status(201).json(await startPayment(knex, { client: req.client, plan, price, provider, renewLicenseId: body.renewLicenseId, req, tracking: body.tracking, refCode: body.refCode, country: body.country }));
+    res.status(201).json(await startPayment(knex, { client: req.client, plan, price, provider, renewLicenseId: body.renewLicenseId, req, tracking: body.tracking, refCode: body.refCode, country: body.country, handoff: body.handoff }));
   });
 
   /** Confirmation posted by the portal after the provider's checkout completes. */
@@ -598,7 +674,7 @@ async function saleProduct(knex, planId) {
  * Create a payment for one price option and the provider's order. The amount and duration come from the
  * server's price list — never from the browser.
  */
-async function startPayment(knex, { client, plan, price, provider, renewLicenseId = null, req, tracking = {}, refCode = '', country = '' }) {
+async function startPayment(knex, { client, plan, price, provider, renewLicenseId = null, req, tracking = {}, refCode = '', country = '', handoff = '' }) {
   // The amount in the customer's country's currency (or INR), looked up on the server; inr_paise keeps the INR value.
   const allPrices = (await pricesByPlan(knex, [plan])).get(plan.id);
   const charge = await chargeFor(knex, plan, price, allPrices, detectCountry(req, country));
@@ -613,6 +689,8 @@ async function startPayment(knex, { client, plan, price, provider, renewLicenseI
     price_id: price.id,
     duration_days: price.duration_days,
     renew_license_id: renewLicenseId ?? null,
+    // An expired or unknown link is left out: the purchase still works, the app just does not pick it up by itself.
+    handoff_id: handoff ? (await payableHandoff(knex, handoff))?.id ?? null : null,
     provider: provider.name,
     amount_paise: charge.amountMinor,
     currency: charge.currency,

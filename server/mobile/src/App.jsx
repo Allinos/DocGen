@@ -7,10 +7,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { saveSettings as persistSettings } from '@desktop/services/settingsService.js';
 import { enabledModules } from '@desktop/config/partyModules.js';
 import Icon from './components/Icon.jsx';
-import { UiProvider, go, useRoute } from './components/ui.jsx';
-import { refresh, refreshTrial, status, trialStatus, spendTrialDocument } from './lib/license.js';
+import { UiProvider, go, useRoute, useUi } from './components/ui.jsx';
+import { checkPurchase, hasPendingPurchase, refresh, refreshTrial, status, trialStatus, spendTrialDocument } from './lib/license.js';
 import { setNewDocumentGate } from './engine/api.js';
-import { AppCtx, loadData } from './data.jsx';
+import { AppCtx, loadData, shortDate } from './data.jsx';
 import Activation, { Locked } from './screens/Activation.jsx';
 import Setup from './screens/Setup.jsx';
 import Dashboard from './screens/Dashboard.jsx';
@@ -23,7 +23,7 @@ import PartyLedger from './screens/PartyLedger.jsx';
 import Settings, { SettingsSection } from './screens/Settings.jsx';
 import Reports from './screens/Reports.jsx';
 import { AccountGate, Welcome, nativeAccount } from './screens/Android.jsx';
-import { native, reportScreen } from './lib/native.js';
+import { bridge, native, reportScreen } from './lib/native.js';
 import { setFreePlan } from './lib/plan.js';
 import { setDialCode } from './lib/notify.js';
 import { dialCodeOf } from '@desktop/config/countries.js';
@@ -148,12 +148,56 @@ function Shell() {
     [android, reload],
   );
 
+  // Bought or renewed with Buy / Renew (components/BuyButton.jsx): the license is picked up by itself when the app
+  // opens again or comes back to the front — no key to type. The Android app says it came back with 'docgen:resume'
+  // (android-app/lib/main.dart): its WebView does not always report visibility changes.
+  const { toast } = useUi();
+  const [paymentWaiting, setPaymentWaiting] = useState(false);
+  const checkPayment = useCallback(
+    async (asked = false) => {
+      if (!hasPendingPurchase()) return setPaymentWaiting(false);
+      const result = await checkPurchase();
+      setPaymentWaiting(result === 'waiting');
+      if (result === 'active') {
+        const next = await reload();
+        const until = next.license?.expiresAt ? ` until ${shortDate(next.license.expiresAt)}` : '';
+        if (android) {
+          // The free account in Firebase is marked as paid (only the plan — no business data leaves the phone).
+          await bridge('account.upgraded', { licenseKey: next.license?.key || '' });
+          toast(`Thank you! Premium is on${until}: no limits and no ads.`);
+        } else toast(`Thank you! DocGen is active${until}.`);
+      } else if (asked && result === 'waiting') toast('The payment is not confirmed yet.', 'bad');
+    },
+    [android, reload, toast],
+  );
+  const payment = useMemo(() => ({ waiting: paymentWaiting, check: checkPayment, started: () => setPaymentWaiting(true) }), [paymentWaiting, checkPayment]);
+
+  // While a payment is open, ask every few seconds too (for 2 hours at most): a payment confirmed while DocGen is on
+  // the screen unlocks it without a tap.
   useEffect(() => {
-    Promise.all([reload(), reloadData()]).then(() => check());
+    if (!paymentWaiting) return undefined;
+    const since = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - since > 2 * 3600000) clearInterval(timer);
+      else if (document.visibilityState !== 'hidden') checkPayment();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [paymentWaiting, checkPayment]);
+
+  useEffect(() => {
+    Promise.all([reload(), reloadData()]).then(() => checkPayment().then(() => check()));
     const online = () => check();
+    const front = () => document.visibilityState === 'visible' && checkPayment();
+    const resumed = () => checkPayment();
     window.addEventListener('online', online);
-    return () => window.removeEventListener('online', online);
-  }, [reload, reloadData, check]);
+    window.addEventListener('docgen:resume', resumed);
+    document.addEventListener('visibilitychange', front);
+    return () => {
+      window.removeEventListener('online', online);
+      window.removeEventListener('docgen:resume', resumed);
+      document.removeEventListener('visibilitychange', front);
+    };
+  }, [reload, reloadData, check, checkPayment]);
 
   const updateSettings = useCallback(async (values) => {
     await persistSettings(values);
@@ -189,8 +233,8 @@ function Shell() {
   }, [android, path, free, lic, data]);
 
   const ctx = useMemo(
-    () => ({ ...(data || {}), lic: appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account, setAccount }),
-    [data, appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account],
+    () => ({ ...(data || {}), lic: appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account, setAccount, payment }),
+    [data, appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account, payment],
   );
 
   if (error) {

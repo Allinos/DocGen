@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:docgen_android/account.dart';
 import 'package:docgen_android/ads.dart';
 import 'package:docgen_android/bridge.dart';
 import 'package:docgen_android/config.dart';
 import 'package:docgen_android/dues.dart';
+import 'package:docgen_android/main.dart' show resumeScript;
 import 'package:docgen_android/printer.dart';
 import 'package:docgen_android/pin.dart';
 import 'package:flutter/material.dart';
@@ -67,6 +70,7 @@ void phoneScreen(WidgetTester tester) {
 }
 
 void main() {
+  purchaseReturnTests();
   group('PIN', () {
     test('only a salted hash is stored; the right PIN unlocks, a wrong one does not', () async {
       final store = MemorySecretStore();
@@ -486,4 +490,29 @@ class FakePrinter implements ThermalPrinter {
     sent.add(MapEntry(address, bytes));
     return answers;
   }
+}
+
+/// The website's "Back to DocGen" link, this app's manifest and the web app must agree, or a paid customer is not
+/// brought back to the app (or the app does not check the payment when it comes back).
+void purchaseReturnTests() {
+  group('back from the payment page', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    final website = File('../server/frontend/src/handoff.js').readAsStringSync();
+    final webApp = File('../server/mobile/src/App.jsx').readAsStringSync();
+    final gradle = File('android/app/build.gradle.kts').existsSync()
+        ? File('android/app/build.gradle.kts').readAsStringSync()
+        : File('android/app/build.gradle').readAsStringSync();
+
+    test('the website link opens this app (scheme, host and package)', () {
+      final link = RegExp(r"intent://(\w+)#Intent;scheme=(\w+);package=([\w.]+);end").firstMatch(website)!;
+      expect(manifest, contains('android:scheme="${link.group(2)}" android:host="${link.group(1)}"'));
+      expect(gradle, contains('applicationId = "${link.group(3)}"'));
+      expect(manifest, contains('android:name="flutter_deeplinking_enabled" android:value="false"'), reason: 'no second app screen');
+    });
+
+    test('coming back to the front tells the web app to check the payment', () {
+      expect(resumeScript, contains("new Event('docgen:resume')"));
+      expect(webApp, contains("addEventListener('docgen:resume'"));
+    });
+  });
 }
