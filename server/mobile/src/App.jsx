@@ -8,8 +8,7 @@ import { saveSettings as persistSettings } from '@desktop/services/settingsServi
 import { enabledModules } from '@desktop/config/partyModules.js';
 import Icon from './components/Icon.jsx';
 import { UiProvider, go, useRoute, useUi } from './components/ui.jsx';
-import { checkPurchase, hasPendingPurchase, refresh, refreshTrial, status, trialStatus, spendTrialDocument } from './lib/license.js';
-import { setNewDocumentGate } from './engine/api.js';
+import { checkPurchase, hasPendingPurchase, refresh, status } from './lib/license.js';
 import { AppCtx, loadData, shortDate } from './data.jsx';
 import Activation, { Locked } from './screens/Activation.jsx';
 import Setup from './screens/Setup.jsx';
@@ -99,18 +98,11 @@ function Shell() {
     if (android) nativeAccount().then(setAccount);
   }, [android]);
 
-  // keepOpen: the last free document was just saved — show it; the app asks for a license on the next new document.
-  const reload = useCallback(async ({ keepOpen = false } = {}) => {
-    let next = await status();
-    // Browser without a license: the account's free trial, when one was started here (not in the Android app).
-    if (!android && next.state === 'none') {
-      const trial = await trialStatus();
-      if (trial) next = { ...next, ...trial };
-      if (keepOpen && next.state === 'trial-ended') next = { ...next, state: 'trial-free' };
-    }
+  const reload = useCallback(async () => {
+    const next = await status();
     setLic(next);
     return next;
-  }, [android]);
+  }, []);
   const reloadData = useCallback(async () => {
     try {
       const d = await loadData();
@@ -126,15 +118,6 @@ function Shell() {
   const check = useCallback(
     async (force = false) => {
       const current = await status();
-      if (!android && current.state === 'none') {
-        // Web app trial: pick up documents used on another browser (at most daily unless asked).
-        const trial = await trialStatus();
-        if (trial && (force || trial.trial.needsCheck) && navigator.onLine !== false) {
-          await refreshTrial();
-          return reload();
-        }
-        return current;
-      }
       if (current.state === 'none' || (!force && !current.needsCheck) || navigator.onLine === false) return current;
       try {
         const next = await refresh();
@@ -145,7 +128,7 @@ function Shell() {
         return current;
       }
     },
-    [android, reload],
+    [],
   );
 
   // Bought or renewed with Buy / Renew (components/BuyButton.jsx): the license is picked up by itself when the app
@@ -206,22 +189,6 @@ function Shell() {
   const setCompany = useCallback((company) => setData((d) => ({ ...d, company })), []);
   const setDocSettings = useCallback((docSettings) => setData((d) => ({ ...d, docSettings })), []);
 
-  // Web app trial: before a new document is saved, use one of the free documents once the 15 days are over.
-  const trialing = !android && (lic?.state === 'trial' || lic?.state === 'trial-free');
-  setNewDocumentGate(
-    trialing
-      ? async () => {
-          try {
-            await spendTrialDocument();
-          } catch (e) {
-            reload();
-            throw e;
-          }
-          reload({ keepOpen: true });
-        }
-      : null,
-  );
-
   // Android app without an active license: the free plan (every feature, limited counts, ads).
   const free = android && !!lic && lic.state !== 'active';
   setFreePlan(free);
@@ -265,8 +232,9 @@ function Shell() {
       />
     );
   } else if (free) body = null;
-  else if (lic.state === 'none' || lic.state === 'trial-ended') body = <Activation onDone={reload} message={lic.trial ? '' : lic.message} trial={lic.trial} />;
-  else if (lic.state !== 'active' && !trialing) body = <Locked />;
+  // The browser app is for customers with a license only (the Android app has its own free plan, above).
+  else if (lic.state === 'none') body = <Activation onDone={reload} message={lic.message} />;
+  else if (lic.state !== 'active') body = <Locked />;
   if (body === null || body === undefined) {
     if (!data.settings.setupComplete && !data.company?.name) body = <Setup />;
     else

@@ -505,55 +505,27 @@ describe('search engines', () => {
   });
 });
 
-describe('web app trial (15 days, then 3 documents for good)', () => {
+describe('the web app is for customers with a license (no free trial)', () => {
   const web = { deviceId: 'm-webtrial-device-0001', deviceName: 'Browser', platform: 'web', appVersion: '3.8.7', deviceKind: 'mobile' };
-  let token;
-  test('a trial needs a real account', async () => {
-    const bad = await api('POST', '/api/app/trial/start', { body: { email: 'nobody@example.com', password: 'x', ...web } });
-    assert.equal(bad.status, 401);
-  });
-
-  test('start returns a signed trial token that is never a license', async () => {
+  test('an account without a license cannot open the web app', async () => {
     await api('POST', '/api/portal/auth/register', { body: { name: 'Trial Person', email: 'trial@example.com', password: 'secret-pass-1' } });
-    const r = await api('POST', '/api/app/trial/start', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web } });
-    assert.equal(r.status, 200);
-    token = r.body.token;
-    const p = verifyToken(token);
-    assert.equal(p.typ, 'trial');
-    assert.equal(p.status, 'trial');
-    assert.equal(p.days, 15);
-    assert.equal(p.freeDocsLimit, 3);
-    assert.equal(p.did, web.deviceId);
-    assert.equal(Math.round((Date.parse(p.endsAt) - Date.parse(p.startedAt)) / 86400000), 15);
-    // Not accepted where a license is expected.
-    const refresh = await api('POST', '/api/app/license/refresh', { body: { token, deviceId: web.deviceId } });
+    const r = await api('POST', '/api/app/login', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web } });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error.code, 'NO_LICENSE');
+    assert.equal((await knex('clients').where({ email: 'trial@example.com' }).first()).web_trial_started_at, null);
+  });
+
+  test('the old trial addresses refuse: older copies of the web app ask for a license', async () => {
+    const start = await api('POST', '/api/app/trial/start', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web } });
+    assert.equal(start.status, 403);
+    assert.equal(start.body.error.code, 'PAID_ONLY');
+    assert.match(start.body.error.message, /customers with a license/);
+    const doc = await api('POST', '/api/app/trial/document', { body: { token: 'x', deviceId: web.deviceId } });
+    assert.equal(doc.body.error.code, 'PAID_ONLY');
+    // INVALID_TOKEN makes an older copy forget its stored trial (lib/license.js refreshTrial until 3.8.7).
+    const refresh = await api('POST', '/api/app/trial/refresh', { body: { token: 'x', deviceId: web.deviceId } });
     assert.equal(refresh.status, 401);
-  });
-
-  test('during the trial documents are not counted; after it 3 are allowed in total', async () => {
-    const during = await api('POST', '/api/app/trial/document', { body: { token, deviceId: web.deviceId } });
-    assert.equal(during.status, 200);
-    assert.equal(verifyToken(during.body.token).freeDocsUsed, 0);
-    // The trial started 16 days ago.
-    await knex('clients').where({ email: 'trial@example.com' }).update({ web_trial_started_at: new Date(Date.now() - 16 * 86400000).toISOString() });
-    for (let i = 1; i <= 3; i += 1) {
-      const r = await api('POST', '/api/app/trial/document', { body: { token, deviceId: web.deviceId } });
-      assert.equal(r.status, 200);
-      assert.equal(verifyToken(r.body.token).freeDocsUsed, i);
-    }
-    const fourth = await api('POST', '/api/app/trial/document', { body: { token, deviceId: web.deviceId } });
-    assert.equal(fourth.status, 403);
-    assert.equal(fourth.body.error.code, 'FREE_LIMIT');
-    // Starting again (another browser) does not restart the trial or the count.
-    const again = await api('POST', '/api/app/trial/start', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web, deviceId: 'm-webtrial-device-0002' } });
-    const p = verifyToken(again.body.token);
-    assert.equal(p.freeDocsUsed, 3);
-    assert.ok(Date.parse(p.endsAt) < Date.now());
-  });
-
-  test('a forged or foreign token is refused', async () => {
-    const r = await api('POST', '/api/app/trial/document', { body: { token, deviceId: 'm-someone-else-0001' } });
-    assert.equal(r.status, 401);
+    assert.equal(refresh.body.error.code, 'INVALID_TOKEN');
   });
 });
 

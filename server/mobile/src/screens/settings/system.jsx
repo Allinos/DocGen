@@ -14,7 +14,6 @@ import { serverUrl } from '../../lib/native.js';
 import { isInstalled, updateApp } from '../../lib/install.js';
 import { shortDate, useApp } from '../../data.jsx';
 import { SaveBar, useSettingsDraft } from './parts.jsx';
-import { TrialSection } from '../Activation.jsx';
 import BuyButton, { PaymentWaiting, purchaseAllowed, useOffer } from '../../components/BuyButton.jsx';
 
 export function TaxSection() {
@@ -198,7 +197,6 @@ export function NumberingSection() {
 
 export function LicenseSection() {
   const { lic, check, reload } = useApp();
-  if (lic.trial) return <TrialSection />;
   return <LicenseCard lic={lic} check={check} reload={reload} />;
 }
 

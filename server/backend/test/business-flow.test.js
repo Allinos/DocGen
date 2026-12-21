@@ -487,8 +487,6 @@ describe('buy without an account (product page → checkout)', () => {
     assert.equal(app.status, 401, 'no password, no desktop sign-in');
     assert.equal(app.body.error.code, 'NO_PASSWORD', 'says why, instead of "Incorrect email or password"');
     assert.match(app.body.error.message, /license key/);
-    const trial = await api('POST', '/api/app/trial/start', { body: { email: 'lead@example.com', password: 'whatever-123', ...device(3) } });
-    assert.equal(trial.body.error.code, 'NO_PASSWORD');
     const unknown = await api('POST', '/api/app/login', { body: { email: 'nobody-here@example.com', password: 'whatever-123', ...device(4) } });
     assert.equal(unknown.body.error.code, 'INVALID_LOGIN');
   });

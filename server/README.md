@@ -354,7 +354,7 @@ Timestamps are stored as ISO-8601 UTC text, so the server's MySQL time zone does
   `deviceKind`) and refuses one more than the license allows (`409 DEVICE_LIMIT`); customers free a place
   in My License, admins in Licenses. The limit is never checked only on the device.
 - **No password yet**: accounts made at checkout have no password until the customer creates one. App sign-in
-  (`/api/app/login`, `/api/app/trial/start`) then answers `NO_PASSWORD` ("enter the license key from your purchase
+  (`/api/app/login`) then answers `NO_PASSWORD` ("enter the license key from your purchase
   email, or create a password"), like the website, instead of "Incorrect email or password".
 - **Renewed with a new license**: when a customer buys a new license instead of extending the old one, the license
   check (`/api/app/license/refresh`) of a device on the expired license moves that device to the new one (same device
@@ -363,7 +363,7 @@ Timestamps are stored as ISO-8601 UTC text, so the server's MySQL time zone does
 - **Buying and renewing from inside the app** (desktop, browser and Android app; `services/handoffs.js`, migrations 010–011): the
   app's Buy / Renew button shows the price (`GET /api/app/offer?country=`) and asks for a payment link for its device
   (`POST /api/app/purchase-link` → `PORTAL_URL/pay/<random id>`). Opening the link the first time, within 2 hours,
-  signs the customer in when the app proved who they are with its license or trial token (no password typed), then
+  signs the customer in when the app proved who they are with its license token (no password typed), then
   shows Services (renewal of that license, or a new one) or `/buy`. The checkout keeps the id in `payments.handoff_id`.
   The app asks `POST /api/app/purchase-status` (id + its device id) every few seconds and at its next start; once
   the payment is paid the license is activated on that device and returned like a sign-in — the app unlocks by
@@ -424,6 +424,11 @@ with pictures (`/mobile#android`, images in `frontend/public/install/`).
   [`mobile/src/engine/`](mobile/src/engine/) — same allow-lists, validation messages, numbering and history. Backup
   is one JSON file (documents, products, customers, images, settings); restoring keeps a safety copy. Data saved by the first
   mobile version is converted automatically on first start.
+- **For customers with a license only**: the browser app has no free trial (it had one until 3.8.7). Without a license
+  it shows *Activate DocGen* (license key or account) and *Buy DocGen* with the price, which opens the checkout for
+  this browser and unlocks the app by itself once paid. An account without a license is refused (`NO_LICENSE`). The
+  old trial addresses (`/api/app/trial/*`) refuse too, so an older copy still open in a browser forgets its trial and
+  asks for a license. The Android app keeps its own free plan.
 - **License on the device**: the customer enters the license key (or email + password) once. The signed token is
   stored in IndexedDB encrypted with a non-extractable AES-GCM key (when the browser allows it); a summary (key,
   start, expiry, device id) in localStorage only for display. At every start the app verifies the token's Ed25519

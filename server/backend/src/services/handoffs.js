@@ -11,7 +11,7 @@
  * Who can do what with an id:
  *  - Paying with it: anyone (it only says which device the purchase is for; the page shows that device's name).
  *  - Signing in with it: only the first time it is opened, within OPEN_MS, and only when the app proved the customer
- *    with its device-bound license or trial token. The session is the ordinary client session.
+ *    with its device-bound license token. The session is the ordinary client session.
  *  - Getting the license onto a device: only the device that asked for the id (its device id is needed too).
  */
 
@@ -28,7 +28,7 @@ export const CLAIM_MS = 7 * 86400000;
 const age = (h) => Date.now() - Date.parse(h.created_at);
 
 /**
- * A new hand-off for a device. `token`: the license or trial token the app holds (optional); a token that is not
+ * A new hand-off for a device. `token`: the license token the app holds (optional); a token that is not
  * valid for this device is ignored, so the purchase is simply not linked to an account.
  */
 export async function createHandoff(knex, { device, source, token, contact = {} }) {
@@ -36,8 +36,7 @@ export async function createHandoff(knex, { device, source, token, contact = {} 
   let licenseId = null;
   const payload = token ? verifyLicenseToken(token) : null;
   if (payload && payload.did === device.deviceId) {
-    if (payload.typ === 'trial') clientId = Number(payload.cid) || null;
-    else if (payload.lid) {
+    if (payload.typ !== 'trial' && payload.lid) {
       const license = await knex('licenses').where({ id: payload.lid }).first('id', 'client_id');
       if (license) [licenseId, clientId] = [license.id, license.client_id ?? null];
     }

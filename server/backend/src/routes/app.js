@@ -13,7 +13,7 @@ import { config } from '../config.js';
 import { nowIso, parseJson } from '../db.js';
 import { ApiError, clientIp, parse } from '../lib/http.js';
 import { limits } from '../lib/auth.js';
-import { CODE_PATTERN, burnPasswordCheck, loadLicenseKeys, normaliseCode, signLicenseToken, verifyLicenseToken, verifyPassword } from '../lib/security.js';
+import { CODE_PATTERN, burnPasswordCheck, loadLicenseKeys, normaliseCode, verifyLicenseToken, verifyPassword } from '../lib/security.js';
 import { audit, bumpStat, getAppConfig } from '../services/common.js';
 import { activateOnDevice, daysLeft, effectiveStatus, getLicenseWithPlan, licenseForClient, licenseToken } from '../services/licenses.js';
 import { claimableHandoff, createHandoff, paidPaymentFor } from '../services/handoffs.js';
@@ -238,95 +238,21 @@ export function appRoutes(knex) {
     res.json({ status: 'active', ...licenseResponse(result, client, h.device_id, h.device_kind) });
   });
 
-  // ------------------------------------------------------------------ web app trial
-  // The DocGen web app (the browser app at /app/; not the Android app, which has its own free plan) can be tried
-  // free with a customer account: WEB_TRIAL_DAYS days, then WEB_FREE_DOCS more documents in total. Both are kept on
-  // the account, so a new browser or cleared site data does not start again, and deleting a document does not give
-  // it back. The answer is a signed token (status 'trial', never 'active') the app checks offline.
-
-  /** Start (or resume) the trial on this browser. */
-  r.post('/trial/start', limits.auth, async (req, res) => {
-    const body = parse(loginSchema, req.body);
-    const client = await knex('clients').where({ email: body.email }).first();
-    const ok = client ? await verifyPassword(body.password, client.password_hash) : await burnPasswordCheck(body.password);
-    if (client && !client.password_hash) throw noPassword();
-    if (!client || !ok) throw new ApiError(401, 'INVALID_LOGIN', 'Incorrect email or password.');
-    if (client.status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended. Please contact support.');
-    if (!client.web_trial_started_at) {
-      await knex('clients').where({ id: client.id }).whereNull('web_trial_started_at').update({ web_trial_started_at: nowIso() });
-      await audit(knex, { actorType: 'client', actorId: client.id, action: 'app.trial_start', entity: 'client', entityId: client.id, details: { deviceId: body.deviceId }, ip: clientIp(req) });
-    }
-    res.json(trialResponse(await knex('clients').where({ id: client.id }).first(), body.deviceId));
+  // ------------------------------------------------------------------ no free web app
+  // The DocGen web app (the browser app at /app/) is for customers with a license only. These addresses were its free
+  // trial (until 3.8.7); they stay so a browser still running an older copy gets a clear answer: /trial/refresh says
+  // INVALID_TOKEN, so that copy forgets its trial and asks for a license; starting or counting a trial is refused.
+  r.post('/trial/refresh', () => {
+    throw new ApiError(401, 'INVALID_TOKEN', WEB_PAID_ONLY);
   });
-
-  /** The trial as it is now (documents used on other browsers, a suspended account). */
-  r.post('/trial/refresh', limits.app, async (req, res) => {
-    const { client, deviceId } = await trialClient(knex, req.body);
-    res.json(trialResponse(client, deviceId));
-  });
-
-  /**
-   * Before a new document is saved after the trial: uses one of the free documents (refused when none is left).
-   * During the trial nothing is counted.
-   */
-  r.post('/trial/document', limits.app, async (req, res) => {
-    const { client, deviceId } = await trialClient(knex, req.body);
-    if (Date.now() >= trialEnds(client)) {
-      const used = await knex('clients').where({ id: client.id }).where('web_free_docs_used', '<', WEB_FREE_DOCS).increment('web_free_docs_used', 1);
-      if (!used) {
-        throw new ApiError(
-          403,
-          'FREE_LIMIT',
-          `Your ${WEB_TRIAL_DAYS}-day trial has ended and the ${WEB_FREE_DOCS} free documents are used. Buy DocGen on our website, then enter your license key.`,
-        );
-      }
-    }
-    res.json(trialResponse(await knex('clients').where({ id: client.id }).first(), deviceId));
+  r.post(['/trial/start', '/trial/document'], () => {
+    throw new ApiError(403, 'PAID_ONLY', WEB_PAID_ONLY);
   });
 
   return r;
 }
 
-export const WEB_TRIAL_DAYS = 15;
-export const WEB_FREE_DOCS = 3;
-const trialEnds = (client) => Date.parse(client.web_trial_started_at) + WEB_TRIAL_DAYS * 86400000;
-
-async function trialClient(knex, input) {
-  const body = parse(z.object({ token: z.string().max(4000), deviceId: device.deviceId }), input);
-  const payload = verifyLicenseToken(body.token);
-  if (!payload || payload.typ !== 'trial' || payload.did !== body.deviceId) {
-    throw new ApiError(401, 'INVALID_TOKEN', 'This trial could not be verified. Please sign in again.');
-  }
-  const client = await knex('clients').where({ id: payload.cid }).first();
-  if (!client || !client.web_trial_started_at) throw new ApiError(401, 'INVALID_TOKEN', 'This trial could not be verified. Please sign in again.');
-  if (client.status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended. Please contact support.');
-  return { client, deviceId: body.deviceId };
-}
-
-/** Signed trial token for the web app plus a readable summary. `status: 'trial'` keeps it from ever passing as a license. */
-function trialResponse(client, deviceId) {
-  const trial = {
-    startedAt: new Date(Date.parse(client.web_trial_started_at)).toISOString(),
-    endsAt: new Date(trialEnds(client)).toISOString(),
-    days: WEB_TRIAL_DAYS,
-    freeDocsLimit: WEB_FREE_DOCS,
-    freeDocsUsed: Math.min(WEB_FREE_DOCS, Number(client.web_free_docs_used) || 0),
-  };
-  const token = signLicenseToken({
-    v: 1,
-    typ: 'trial',
-    status: 'trial',
-    cid: client.id,
-    email: client.email,
-    name: client.name,
-    business: client.business_name || '',
-    did: deviceId,
-    kind: 'web',
-    ...trial,
-    iat: new Date().toISOString(),
-  });
-  return { token, trial: { ...trial, account: { name: client.name, email: client.email } } };
-}
+export const WEB_PAID_ONLY = 'DocGen on the web is for customers with a license. Buy DocGen, then sign in with your license key or your account.';
 
 /** Signed token for the app plus a readable summary (the apps trust only the signed token). */
 function licenseResponse(license, client, deviceId, kind = 'desktop') {

@@ -1,5 +1,11 @@
 # DocGen — test results
 
+The web app for customers with a license only (no free trial in the browser), **21 December 2026**: server `npm test`
+**107 / 107** (an account without a license refused, the old trial addresses refusing), `test:mobile` **204 / 204**
+(the activation screen with no Free trial tab, "for customers with a license", an account without a license refused,
+Buy → the checkout for this browser → waiting → paid → unlocked by itself), `test:android` **83 / 83** (the Android
+free plan unchanged).
+
 Admin → Downloads → **Microsoft Store package (MSIX)** and `.msix` in the Windows slots, **21 December 2026**: server
 `npm test` **109 / 109** (the MSIX reader — identity, version, signature, TEST identity, bundles, a file that is not a
 package; the Store slot — upload, wrong types refused, admin-only download, never public, replace, remove; an unsigned

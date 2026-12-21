@@ -179,7 +179,11 @@ async function clear() {
  */
 export async function status() {
   const record = await opened(await kvGet('license'));
-  if (!record) return { state: 'none' };
+  if (!record) {
+    // The browser app had a free trial until 3.8.7; the web app is for customers with a license only now.
+    await kvDel('trial');
+    return { state: 'none' };
+  }
   const key = await kvGet('license-public-key');
   const payload = key && (await verifyToken(record.token, key, await deviceId()));
   if (!payload) return { state: 'none' };
@@ -217,139 +221,9 @@ export const formatKey = (input) =>
     .match(/.{1,4}/g)
     ?.join('-') || '';
 
-// ------------------------------------------------------------------ web app trial
-// The browser app (not the Android app, which has its own free plan) can be tried with a customer account:
-// 15 days, then 3 more documents in total. The trial lives on the account on the server (POST /api/app/trial/*),
-// so clearing the browser does not restart it; here a signed copy (status 'trial') is kept to work offline.
-
-const TRIAL_KEY = 'trial';
-
-async function storeTrial(response) {
-  const dev = await deviceId();
-  const payload = await verifyToken(response.token, await publicKey(), dev);
-  if (!payload || payload.typ !== 'trial') throw new LicenseError('INVALID_TOKEN', 'The trial could not be verified. Please try again.');
-  await kvSet(TRIAL_KEY, await sealed({ token: response.token, lastCheckAt: Date.now() }));
-  return trialStatus();
-}
-
-/** Start (or continue on this browser) the free trial of the account. */
-export async function startTrial(email, password) {
-  return storeTrial(await call('/trial/start', { email, password, ...(await device()) }));
-}
-
-/**
- * The ad tags and partner code the website keeps for this visitor (same site, same Local Storage; see
- * frontend/src/attribution.js: 60 days for ad tags, 30 for a partner code), so a sign-up in the app credits them too.
- */
-function storedAttribution() {
-  const fresh = (v, days) => v && Date.now() - Date.parse(v.at) < days * 86400000;
-  const read = (key) => {
-    try {
-      return JSON.parse(localStorage.getItem(key) || 'null');
-    } catch {
-      return null;
-    }
-  };
-  const ads = read('docgen.attribution');
-  const ref = read('docgen.referral');
-  const { at: _at, ...tags } = fresh(ads, 60) ? ads : {};
-  return fresh(ref, 30) && ref.code ? { ...tags, ref_code: ref.code } : tags;
-}
-
-/** Create a free DocGen account (name, email, password, mobile) and start the browser trial with it. */
-export async function signUpAndStartTrial({ name, email, phone, password }) {
-  let res;
-  try {
-    res = await fetch(`${serverUrl()}/api/portal/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, phone, password, attribution: storedAttribution() }),
-    });
-  } catch {
-    throw new LicenseError('OFFLINE', 'No internet connection. Connect once to create your account.');
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (data.error?.code === 'EMAIL_TAKEN') throw new LicenseError('EMAIL_TAKEN', 'You already have an account with this email. Choose “Sign in” and use your password.');
-    throw new LicenseError(data.error?.code || 'ERROR', data.error?.message || 'Something went wrong. Please try again.');
-  }
-  return startTrial(email, password);
-}
-
-/** Update the stored trial from the server (documents used on another browser). Never throws when offline. */
-export async function refreshTrial() {
-  const record = await opened(await kvGet(TRIAL_KEY));
-  if (!record) return trialStatus();
-  try {
-    return await storeTrial(await call('/trial/refresh', { token: record.token, deviceId: await deviceId() }));
-  } catch (e) {
-    if (e.code === 'INVALID_TOKEN') await kvDel(TRIAL_KEY);
-    return trialStatus();
-  }
-}
-
-/**
- * Before a new document is saved: after the trial, uses one of the free documents on the server (needs the
- * internet; refused when none is left). During the trial nothing is counted and it works offline.
- */
-export async function spendTrialDocument() {
-  const st = await trialStatus();
-  if (!st) throw new LicenseError('NO_TRIAL', 'Activate DocGen to create documents.');
-  if (st.state === 'trial') return st;
-  if (st.state === 'trial-ended') throw new LicenseError('FREE_LIMIT', st.message);
-  const record = await opened(await kvGet(TRIAL_KEY));
-  let response;
-  try {
-    response = await call('/trial/document', { token: record.token, deviceId: await deviceId() });
-  } catch (e) {
-    if (e.code === 'FREE_LIMIT') await refreshTrial();
-    if (e.code === 'OFFLINE') throw new LicenseError('OFFLINE', 'Connect to the internet to use one of your free documents.');
-    throw e;
-  }
-  return storeTrial(response);
-}
-
-export async function endTrial() {
-  await kvDel(TRIAL_KEY);
-}
-
-/**
- * The trial on this browser, or null when there is none.
- * state: 'trial' (days left) · 'trial-free' (trial over, free documents left) · 'trial-ended' (none left).
- */
-export async function trialStatus() {
-  const record = await opened(await kvGet(TRIAL_KEY));
-  if (!record) return null;
-  const key = await kvGet('license-public-key');
-  const payload = key && (await verifyToken(record.token, key, await deviceId()));
-  if (!payload || payload.typ !== 'trial') return null;
-  const lastSeen = Number((await kvGet('last-seen')) || 0);
-  const now = Math.max(Date.now(), lastSeen);
-  await kvSet('last-seen', now);
-  const ends = Date.parse(payload.endsAt);
-  const trial = {
-    days: payload.days,
-    endsAt: payload.endsAt,
-    daysLeft: Math.max(0, Math.ceil((ends - now) / DAY)),
-    freeDocsLimit: payload.freeDocsLimit,
-    freeDocsUsed: payload.freeDocsUsed,
-    freeDocsLeft: Math.max(0, payload.freeDocsLimit - payload.freeDocsUsed),
-    account: { name: payload.name, email: payload.email },
-    needsCheck: now - (record.lastCheckAt || 0) > REFRESH_EVERY,
-  };
-  if (now < ends) return { state: 'trial', trial };
-  if (trial.freeDocsLeft > 0) return { state: 'trial-free', trial };
-  return {
-    state: 'trial-ended',
-    trial,
-    message: `Your ${payload.days}-day trial has ended and the ${payload.freeDocsLimit} free documents are used. Buy DocGen, then enter your license key.`,
-  };
-}
-
 // ------------------------------------------------------------------ buying / renewing from the web app
 // Same as the desktop app (server services/handoffs.js): Buy / Renew asks the server for a payment link for this
-// browser or phone, the website takes the payment (signed in already when this device has the customer's license or
-// trial), and the app picks the license up by itself when it comes back — no key to type. In the Android app the
+// browser or phone, the website takes the payment (signed in already when this device has the customer's license), and the app picks the license up by itself when it comes back — no key to type. In the Android app the
 // link opens in the phone's browser (source 'android', the free account's name and mobile filled in), and the app
 // checks when it comes back to the front (android-app/lib/main.dart sends 'docgen:resume').
 
@@ -396,7 +270,7 @@ export const hasPendingPurchase = () => !!pendingPurchase();
  * contact: the Android app's free account { name, phone }, to fill in the checkout.
  */
 export async function purchaseLink(contact = null) {
-  const held = (await opened(await kvGet('license'))) || (await opened(await kvGet(TRIAL_KEY)));
+  const held = await opened(await kvGet('license'));
   const link = await call('/purchase-link', {
     ...(await device()),
     token: held?.token || '',

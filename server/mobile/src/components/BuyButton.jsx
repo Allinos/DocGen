@@ -2,7 +2,7 @@
  * Buy / Renew from the app, with the price on the button:
  *
  *   [ Renew DocGen — ₹1,250 / year ] → the payment page for this device (lib/license.js purchaseLink; signed in
- *   already when this device has the customer's license or trial) → paid → back in DocGen → the app picks the
+ *   already when this device has the customer's license) → paid → back in DocGen → the app picks the
  *   license up by itself (App.jsx, checkPurchase) and unlocks. Nothing to type.
  *
  * Browser: the payment page opens in this tab ("Back to DocGen" returns to /app/).
