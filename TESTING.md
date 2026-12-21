@@ -1,5 +1,9 @@
 # DocGen — test results
 
+Microsoft Store package, **21 December 2026**: GitHub Actions *DocGen build* (run 50746924018, Windows job) packed
+`DocGen_3.8.7_x64-TEST.msix` with the Windows SDK's `makeappx` (manifest checked against the MSIX schema); the MSIX_*
+repository variables were not set yet, so it is the TEST identity.
+
 Desktop "+ New Document" shows every document type at once (the business's 4 main types first, then the 16 others
 under "Other document types", no "More document types" click), **21 December 2026**: desktop end-to-end **289 / 289**,
 `npm test` **48 / 48**.

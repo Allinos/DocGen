@@ -339,6 +339,32 @@ both (`.github/workflows/docgen-build.yml`, uses only shell commands). Download 
 
 Push a tag `docgen-v1.1.0` for a versioned release. Manual runs: Actions → *DocGen build* → *Run workflow*.
 
+### Microsoft Store (MSIX)
+
+The Store refuses unsigned `.exe` / `.msi` installers (policy 10.2.9: they must be signed with a certificate from a
+trusted CA). An **MSIX package is signed by the Store itself**, so the Windows build also makes
+`DocGen_<version>_x64.msix` (`msix/make-msix.ps1`, `msix/AppxManifest.xml`) — upload that in Partner Center.
+
+One-time setup:
+
+1. Partner Center: the existing EXE/MSI submission holds the name *DocGen Desktop*. Delete that name there, then
+   create a new **MSIX** app and reserve *DocGen Desktop* for it (as the certification report says).
+2. In the new app: **Product management → Product identity**. Copy into GitHub → Settings → Secrets and variables →
+   Actions → **Variables**:
+   - `MSIX_IDENTITY_NAME` ← *Package/Identity/Name*
+   - `MSIX_PUBLISHER` ← *Package/Identity/Publisher* (starts with `CN=`)
+   - `MSIX_PUBLISHER_DISPLAY_NAME` ← *Package/Properties/PublisherDisplayName* (default: Reyven Technologies)
+   - `MSIX_DISPLAY_NAME` ← the reserved app name, if not *DocGen Desktop*
+3. Run the build again. Without the first two variables the build makes `…-TEST.msix`, which the Store refuses.
+
+Notes: the version is the app's version with `.0` added (`3.8.7.0`); raise the app version for every Store upload.
+The Store installs and updates the app. Windows keeps the files the Store version creates in AppData in the app's own
+private folder and **deletes them when the app is uninstalled** — remind customers to save a backup (Settings →
+Backup) before uninstalling. DocGen uses the
+Microsoft Edge WebView2 Runtime that Windows 10 (1809+) and 11 provide. The `.msix` can't be installed by
+double-clicking before the Store signs it. The website installers stay unsigned (Windows shows a SmartScreen notice);
+only a code-signing certificate removes that.
+
 Locally on Windows: `npm install && npm run app:build` →
 `src-tauri\target\release\bundle\nsis\DocGen_<version>_x64-setup.exe` and `…\msi\…msi`.
 Locally on a Mac (Xcode command line tools + Rust): `rustup target add x86_64-apple-darwin aarch64-apple-darwin`
