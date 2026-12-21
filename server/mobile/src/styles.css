@@ -2443,3 +2443,9 @@ html.docgen-native .sheet-top { padding-top: 4px; }
   font-size: 13.5px;
   cursor: pointer;
 }
+
+/* Buy / Renew with the price (components/BuyButton.jsx) */
+.buy-line {
+  display: grid;
+  gap: 8px;
+}

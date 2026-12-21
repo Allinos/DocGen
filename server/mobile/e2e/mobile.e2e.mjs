@@ -1044,7 +1044,8 @@ try {
   await b.page.goto(`${base}/app/#/settings/license`);
   await b.page.getByTestId('license-check').click();
   await b.page.getByTestId('locked').waitFor();
-  check((await b.page.getByTestId('locked').textContent()).includes('expired'), 'expired license (checked with the server) locks the app');
+  check((await b.page.getByTestId('locked').textContent()).includes('license ended on'), 'expired license (checked with the server) locks the app');
+  check((await b.page.getByTestId('renew-online').textContent()).includes('Renew DocGen — ₹'), 'locked: Renew button with the price, right there');
   await shot(b.page, '06-expired');
   await admin('POST', `/licenses/${license.id}/extend`, { days: 365 });
   await b.page.getByTestId('check-again').click();
@@ -1175,6 +1176,37 @@ try {
     await t.page.reload();
     await t.page.getByTestId('trial-ended').waitFor();
     check(true, 'still locked after reopening (documents are kept)');
+    // Buy from the app: the payment page for this browser, already signed in (the trial proves who it is); once the
+    // payment is confirmed, opening the app again unlocks it — no key, no password, no "check again".
+    check((await t.page.getByTestId('trial-ended-buy').textContent()).includes('Buy DocGen — ₹'), 'trial ended: Buy button with the price');
+    await t.page.getByTestId('trial-ended-buy').click();
+    await t.page.getByTestId('handoff-banner').waitFor();
+    await t.page.getByTestId('service-card').waitFor();
+    check(new URL(t.page.url()).pathname === '/account/services' && (await t.page.getByTestId('handoff-banner').isVisible()),
+      'Buy opens the payment page for this browser, signed in already (no password typed)');
+    await t.page.getByTestId('accept-terms').check();
+    await t.page.getByTestId('services-pay').click();
+    await t.page.getByRole('button', { name: 'I have paid' }).click();
+    const pending = await t.page.evaluate(() => JSON.parse(localStorage.getItem('docgen.mobile.purchase')).id);
+    {
+      const { createKnex } = await import(path.join(here, '../../backend/src/db.js'));
+      const db2 = createKnex({ databaseUrl: '', sqliteFile: path.join(dataDir, 'docgen.sqlite') });
+      const pay = await db2('payments').where({ handoff_id: pending }).first();
+      await db2.destroy();
+      check(!!pay, 'the payment belongs to the link of this browser');
+      await t.page.goto(`${base}/app/`);
+      await t.page.getByTestId('payment-waiting').waitFor();
+      check(true, 'back in the app before the bank transfer is confirmed: "Waiting for your payment"');
+      await admin('POST', `/payments/${pay.id}/mark-paid`, { reference: 'UTR-E2E-1' });
+    }
+    await t.page.getByTestId('payment-check').click();
+    await t.page.getByTestId('dashboard').waitFor();
+    check((await t.page.getByTestId('toast').textContent()).includes('DocGen is active until'), 'paid → the app unlocks by itself and says until when');
+    check((await t.page.getByTestId('license-chip').textContent()).includes('days left'), 'the dashboard shows the license');
+    check(await t.page.evaluate(() => !localStorage.getItem('docgen.mobile.purchase')), 'the payment link is forgotten once used');
+    await shot(t.page, '41-web-bought');
+    await t.page.goto(`${base}/app/#/settings/license`);
+    check((await t.page.getByTestId('license-renew').textContent()).includes('Renew DocGen — ₹'), 'Settings → License: Renew with the price');
     const used = await fetch(`${base}/api/app/trial/document`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: 'x' }) });
     check(used.status >= 400, 'the server does not count documents without a valid trial token');
     await t.context.close();

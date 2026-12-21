@@ -75,7 +75,13 @@ Gaps:
 
 > **Status (21 Dec 2026):** A, B and C are fixed on this branch, with tests. B is fixed twice: the license check moves the
 > device to the customer's new license, and a signed-in `/buy` offers "Renew my license" first. E is documented as a
-> go-live step in `server/README.md` and has to be done on the hosting side. D (reminder emails) is part of P1.
+> go-live step in `server/README.md` and has to be done on the hosting side. D (reminder emails) is fixed with P1.
+>
+> **P1 done (21 Dec 2026):** the purchase hand-off (section 4.1) works on the desktop app and the browser app: Buy /
+> Renew with the price on the lock screens, Settings → License and the day counter; the payment page opens for that
+> device, signed in by the app's license or trial; after paying the app unlocks by itself, and shows "Waiting for your
+> payment" until a bank transfer is confirmed. Renewal reminder emails (30 / 7 / 1 day before, 3 / 14 days after) link
+> to a one-click `/renew` page that pays without signing in. The Android app is unchanged (P2).
 
 | # | Bug | Evidence | Impact |
 |---|---|---|---|
@@ -207,7 +213,7 @@ Add to the admin dashboard (the data is already collected):
 | Priority | Work | Size |
 |---|---|---|
 | **P0 — this week** | Bug A (clear `NO_PASSWORD` in app login + "email me a link"), Bug B (refresh moves to the customer's active license; `/buy` defaults to renewing), Bug C (`/register` → real free sign-up for the web trial), Bug E (keep the old domain serving the API) | Small: about 1–2 days |
-| **P1 — next** | Purchase hand-off with auto-activation on desktop and web app; **Buy/Renew button with price** on every lock and trial screen; clickable day counter; renewal reminder emails with one-click renew | Medium: about 1–1.5 weeks |
+| **P1 — done** | Purchase hand-off with auto-activation on desktop and web app; **Buy/Renew button with price** on every lock and trial screen; clickable day counter; renewal reminder emails with one-click renew | Medium: about 1–1.5 weeks |
 | **P2** | Android: hand-off + App Link return + Firebase uid link; confirm the Play payments policy; Play Install Referrer for partners; `/r/CODE?to=`; `dg_ref` cookie; partner code field; 60–90 day window | Medium |
 | **P3** | Passwordless login (email code, then SMS/WhatsApp OTP); read-only mode after expiry; grace period; reyven.in ↔ DocGen partner sign-up integration; dashboard metrics in section 6 | Medium–large |
 

@@ -345,3 +345,75 @@ export async function trialStatus() {
     message: `Your ${payload.days}-day trial has ended and the ${payload.freeDocsLimit} free documents are used. Buy DocGen, then enter your license key.`,
   };
 }
+
+// ------------------------------------------------------------------ buying / renewing from the web app
+// Same as the desktop app (server services/handoffs.js): Buy / Renew asks the server for a payment link for this
+// browser, the website takes the payment (signed in already when this browser has the customer's license or trial),
+// and the app picks the license up by itself when it is opened again — no key to type. Browser only: the Android
+// app keeps its own Buy screen.
+
+const PENDING_KEY = 'docgen.mobile.purchase';
+const CLAIM_DAYS = 7;
+
+/** The price list for the Buy / Renew buttons (country: the business's, else detected by the server). Null offline. */
+export async function getOffer(country = '') {
+  try {
+    const res = await fetch(`${serverUrl()}/api/app/offer${country ? `?country=${encodeURIComponent(country)}` : ''}`);
+    return res.ok ? (await res.json()).product : null;
+  } catch {
+    return null;
+  }
+}
+
+function pendingPurchase() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+    return p && /^[a-f0-9]{32}$/.test(p.id) && Date.now() - p.at < CLAIM_DAYS * DAY ? p : null;
+  } catch {
+    return null;
+  }
+}
+const forgetPurchase = () => {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* storage blocked */
+  }
+};
+
+export const hasPendingPurchase = () => !!pendingPurchase();
+
+/** A payment link for this browser; kept so the license is picked up when the app opens again. Returns its URL. */
+export async function purchaseLink() {
+  const held = (await opened(await kvGet('license'))) || (await opened(await kvGet(TRIAL_KEY)));
+  const link = await call('/purchase-link', { ...(await device()), token: held?.token || '', source: 'web' });
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: link.handoff, at: Date.now() }));
+  } catch {
+    /* storage blocked: the license is still in the account (key in My License) */
+  }
+  return link.url;
+}
+
+/**
+ * The license of the payment started here, once it is paid: stored on this browser like a sign-in.
+ * Returns 'active' (stored now), 'waiting' (not paid yet) or null (nothing pending). Never throws when offline.
+ */
+export async function checkPurchase() {
+  const pending = pendingPurchase();
+  if (!pending) {
+    forgetPurchase();
+    return null;
+  }
+  let response;
+  try {
+    response = await call('/purchase-status', { handoff: pending.id, deviceId: await deviceId() });
+  } catch (e) {
+    if (e.code === 'HANDOFF_EXPIRED') forgetPurchase();
+    return e.code === 'OFFLINE' ? 'waiting' : null;
+  }
+  if (response.status !== 'active') return 'waiting';
+  await store(response);
+  forgetPurchase();
+  return 'active';
+}

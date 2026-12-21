@@ -7,10 +7,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { saveSettings as persistSettings } from '@desktop/services/settingsService.js';
 import { enabledModules } from '@desktop/config/partyModules.js';
 import Icon from './components/Icon.jsx';
-import { UiProvider, go, useRoute } from './components/ui.jsx';
-import { refresh, refreshTrial, status, trialStatus, spendTrialDocument } from './lib/license.js';
+import { UiProvider, go, useRoute, useUi } from './components/ui.jsx';
+import { checkPurchase, hasPendingPurchase, refresh, refreshTrial, status, trialStatus, spendTrialDocument } from './lib/license.js';
 import { setNewDocumentGate } from './engine/api.js';
-import { AppCtx, loadData } from './data.jsx';
+import { AppCtx, loadData, shortDate } from './data.jsx';
 import Activation, { Locked } from './screens/Activation.jsx';
 import Setup from './screens/Setup.jsx';
 import Dashboard from './screens/Dashboard.jsx';
@@ -148,12 +148,35 @@ function Shell() {
     [android, reload],
   );
 
+  // Bought or renewed with Buy / Renew (components/BuyButton.jsx): the license is picked up by itself when the app
+  // opens again or comes back to the front — no key to type.
+  const { toast } = useUi();
+  const [paymentWaiting, setPaymentWaiting] = useState(false);
+  const checkPayment = useCallback(
+    async (asked = false) => {
+      if (android || !hasPendingPurchase()) return setPaymentWaiting(false);
+      const result = await checkPurchase();
+      setPaymentWaiting(result === 'waiting');
+      if (result === 'active') {
+        const next = await reload();
+        toast(next.license?.expiresAt ? `Thank you! DocGen is active until ${shortDate(next.license.expiresAt)}.` : 'Thank you! DocGen is active.');
+      } else if (asked && result === 'waiting') toast('The payment is not confirmed yet.', 'bad');
+    },
+    [android, reload, toast],
+  );
+  const payment = useMemo(() => ({ waiting: paymentWaiting, check: checkPayment }), [paymentWaiting, checkPayment]);
+
   useEffect(() => {
-    Promise.all([reload(), reloadData()]).then(() => check());
+    Promise.all([reload(), reloadData()]).then(() => checkPayment().then(() => check()));
     const online = () => check();
+    const front = () => document.visibilityState === 'visible' && checkPayment();
     window.addEventListener('online', online);
-    return () => window.removeEventListener('online', online);
-  }, [reload, reloadData, check]);
+    document.addEventListener('visibilitychange', front);
+    return () => {
+      window.removeEventListener('online', online);
+      document.removeEventListener('visibilitychange', front);
+    };
+  }, [reload, reloadData, check, checkPayment]);
 
   const updateSettings = useCallback(async (values) => {
     await persistSettings(values);
@@ -189,8 +212,8 @@ function Shell() {
   }, [android, path, free, lic, data]);
 
   const ctx = useMemo(
-    () => ({ ...(data || {}), lic: appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account, setAccount }),
-    [data, appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account],
+    () => ({ ...(data || {}), lic: appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account, setAccount, payment }),
+    [data, appLic, reload, reloadData, check, updateSettings, setCompany, setDocSettings, account, payment],
   );
 
   if (error) {

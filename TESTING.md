@@ -1,5 +1,13 @@
 # DocGen — test results
 
+Buying and renewing from inside the apps, **21 December 2026**: server `npm test` **104 / 104**, `test:portal`
+**266 / 266**, `test:mobile` **214 / 214**, desktop `npm test` **48 / 48**, `npm run test:rust` **21 / 21**, desktop
+end-to-end (`xvfb-run -a node e2e/run.mjs`) **289 / 289** — Buy / Renew with the price on the lock screen, in
+Settings → License and on the day counter; the payment page opens for that device (signed in by the app's license or
+trial, no password); after paying, the desktop app and the browser app unlock by themselves (no key, no "check
+again"); "Waiting for your payment" until a bank transfer is confirmed; renewal reminder emails (30 / 7 / 1 day
+before, 3 / 14 days after) with a one-click `/renew` link that pays without signing in.
+
 Renewal & sign-in fixes, **21 December 2026**: server `npm test` **95 / 95**, `test:portal` **254 / 254**, `test:mobile`
 **205 / 205**, desktop `npm test` **48 / 48** — the apps' sign-in says "no password yet" (use the key, or create a password)
 instead of "Incorrect email or password"; an expired license moves to the customer's new license at "check again"

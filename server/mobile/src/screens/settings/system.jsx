@@ -14,6 +14,8 @@ import { isInstalled, updateApp } from '../../lib/install.js';
 import { shortDate, useApp } from '../../data.jsx';
 import { SaveBar, useSettingsDraft } from './parts.jsx';
 import { TrialSection } from '../Activation.jsx';
+import BuyButton, { PaymentWaiting } from '../../components/BuyButton.jsx';
+import { native } from '../../lib/native.js';
 
 export function TaxSection() {
   const { draft, set, dirty, save } = useSettingsDraft(['taxSystem', 'taxLabel', 'taxRates', 'defaultTaxRate']);
@@ -279,6 +281,15 @@ function LicenseCard({ lic, check, reload }) {
             <Icon name="logout" size={18} /> Sign out
           </button>
         </div>
+        {!native() && l.expiresAt && (
+          <div className="buy-line" style={{ marginTop: 12 }}>
+            <PaymentWaiting />
+            <BuyButton className={`btn btn-block ${lic.daysLeft !== null && lic.daysLeft <= 30 ? 'btn-primary' : ''}`} testId="license-renew" renew />
+            <p className="small muted center" style={{ margin: 0 }}>
+              The time you buy is added after {shortDate(l.expiresAt)} — renewing early loses no days.
+            </p>
+          </div>
+        )}
         <p className="small muted" style={{ marginBottom: 0 }}>
           Manage devices and extend your license in your <a href="/account">DocGen account</a>.
         </p>

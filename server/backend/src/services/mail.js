@@ -144,6 +144,30 @@ export async function sendPaymentReceipt(knex, payment, license) {
   });
 }
 
+/** Before and after a license ends (services/reminders.js): the date, and a link that renews it without signing in. */
+export async function sendRenewalReminder(client, license, stage, link, now = Date.now()) {
+  const ends = day(license.expires_at);
+  const before = stage.startsWith('d');
+  const days = Math.max(1, Math.ceil((Date.parse(license.expires_at) - now) / 86400000));
+  return sendMail({
+    to: client.email,
+    subject: before ? (days <= 1 ? 'Your DocGen license ends tomorrow' : `Your DocGen license ends in ${days} days`) : 'Your DocGen license has ended — renew in one minute',
+    highlight: [
+      ['License code', license.code],
+      [before ? 'Valid until' : 'Ended on', ends],
+    ],
+    paragraphs: [
+      `Hi ${client.name},`,
+      before
+        ? `Your DocGen license ends on ${ends}. Renew now so you can keep creating invoices without a break — the time you buy is added after ${ends}, so you lose nothing by renewing early.`
+        : `Your DocGen license ended on ${ends}. Your documents are safe on your computer and phone; renew to create new ones again.`,
+      'The button below opens the renewal for this license — no password needed. Pay by UPI, card or netbanking, and DocGen on your computer and phones picks up the new date by itself.',
+      'One-time payment, no auto-debit.',
+    ],
+    button: { label: 'Renew DocGen', url: link },
+  });
+}
+
 export async function sendPasswordReset(client, link) {
   return sendMail({
     to: client.email,

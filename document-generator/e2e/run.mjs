@@ -1399,13 +1399,41 @@ async function main() {
     await api('PUT', `/api/admin/licenses/${seed.spare.id}`, { expiresAt: new Date(Date.now() - 86400000).toISOString() });
     await clickText('Check license now');
     await find('[data-testid="activation-required"]', 10000);
-    await waitForText('Your DocGen license has expired', 10000);
-    check(await exists('[data-testid="renew-online"]'), 'expired license locks the app with a renewal message and a Renew online button');
+    await waitForText('Your DocGen license has ended', 10000);
+    check((await textOf('[data-testid="renew-online"]')).includes('Renew DocGen — ₹1,250 / year'), 'expired license locks the app with a renewal message and a Renew button with the price');
     await shot('17-license-expired');
     await api('POST', `/api/admin/licenses/${seed.spare.id}/extend`, { days: 365 });
     await clickCss('[data-testid="check-again"]');
     await waitFor(async () => !(await exists('[data-testid="activation-required"]')), 'renewed license unlocks the app with “check again”', 15000);
     check((await invoke('license_status')).licensed, 'license active again after renewal');
+
+    // Renewing from inside the app: Renew opens the payment page for this computer; once paid, the app unlocks by
+    // itself — no key, no password, no "check again".
+    await go('#/settings/license');
+    await find('[data-testid="settings-renew"]', 10000);
+    check((await textOf('[data-testid="settings-renew"]')).includes('Renew DocGen — ₹1,250 / year'), 'Settings → License: Renew button with the price');
+    await clickCss('[data-testid="settings-renew"]');
+    await find('[data-testid="purchase-waiting"]', 10000);
+    check(true, 'Renew opens the payment page; the app waits for the payment');
+    await shot('17b-waiting-for-payment');
+    const pendingId = (await invoke('license_debug_state')).pending_handoff;
+    check(/^[a-f0-9]{32}$/.test(pendingId || ''), 'the app keeps the payment link (checked again at the next start)');
+    // On the website: the payment page for this computer, paid by bank transfer and confirmed by the admin.
+    const opened = await (await fetch(`${API}/api/portal/handoff/${pendingId}/open`, { method: 'POST' })).json();
+    check(!!opened.handoff?.deviceName, `the payment page names this computer (${opened.handoff?.deviceName})`);
+    const started = await (
+      await fetch(`${API}/api/portal/checkout/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Desk Buyer', email: 'desk.buyer@example.com', phone: '9876555555', acceptTerms: true, provider: 'manual', handoff: pendingId }),
+      })
+    ).json();
+    await sleep(4500);
+    check(await exists('[data-testid="purchase-waiting"]'), 'still waiting while the payment is not confirmed');
+    await api('POST', `/api/admin/payments/${started.payment.id}/mark-paid`, {});
+    await waitFor(async () => !(await exists('[data-testid="purchase-waiting"]')), 'the app unlocks by itself after the payment (nothing typed)', 20000);
+    const bought = await invoke('license_status');
+    check(bought.licensed && !bought.pendingPurchase && bought.license.code !== seed.spare.code, 'the license from the payment is active on this computer');
     await stopApp();
     stopDriver();
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Field, Input, useUi } from '../components/ui.jsx';
 import InstallBanner from '../components/InstallBanner.jsx';
+import BuyButton, { PaymentWaiting } from '../components/BuyButton.jsx';
 import { activateWithKey, activateWithLogin, formatKey, refresh, signOut, signUpAndStartTrial, startTrial } from '../lib/license.js';
 import { native } from '../lib/native.js';
 import { shortDate, useApp } from '../data.jsx';
@@ -72,10 +73,15 @@ export default function Activation({ onDone, message, trial, embedded = false })
             : 'Enter your license key once. DocGen remembers it on this device while the license is valid.'}
         </p>
       </div>
+      {!embedded && <PaymentWaiting />}
       {trial && !embedded && (
-        <div className="alert alert-warn" data-testid="trial-ended">
-          Your free trial has ended and the {trial.freeDocsLimit} free documents are used. Your documents are kept — enter a license key to continue.
-        </div>
+        <>
+          <div className="alert alert-warn" data-testid="trial-ended">
+            Your free trial has ended and the {trial.freeDocsLimit} free documents are used. Your documents are kept — buy DocGen to continue. It unlocks by
+            itself once paid.
+          </div>
+          <BuyButton testId="trial-ended-buy" renew={false} />
+        </>
       )}
       <div className="segmented" role="tablist">
         {canTry && (
@@ -156,9 +162,14 @@ export default function Activation({ onDone, message, trial, embedded = false })
           </p>
         )}
       </form>
-      <p className="small muted center">
-        No license yet? <a href="/account/services">Buy DocGen</a> · One license works on your computer and on your phones.
-      </p>
+      {!embedded && !trial && (
+        <div className="buy-line">
+          <BuyButton className="btn btn-block" testId="activation-buy" renew={false} />
+          <p className="small muted center" style={{ margin: 0 }}>
+            No license yet? One license works on your computer and on your phones. DocGen unlocks by itself once paid.
+          </p>
+        </div>
+      )}
       {!embedded && <InstallBanner />}
     </div>
   );
@@ -172,7 +183,7 @@ export function Locked() {
   const l = lic.license;
   const text =
     lic.state === 'expired'
-      ? `Your DocGen license expired on ${shortDate(l.expiresAt)}. Extend it in your account, then tap “Check again”. Your documents are safe on this phone.`
+      ? `Your DocGen license ended on ${shortDate(l.expiresAt)}. Renew it here — DocGen unlocks by itself once paid. Your documents are safe on this device.`
       : lic.state === 'blocked'
         ? 'Your DocGen license is not active. Please contact info.reyven@gmail.com.'
         : 'DocGen needs to check your license once. Please connect to the internet and tap “Check again”.';
@@ -193,11 +204,8 @@ export function Locked() {
       <Logo />
       <h1>{lic.state === 'offline' ? 'Connect to the internet' : 'License not active'}</h1>
       <div className={`alert ${lic.state === 'offline' ? 'alert-info' : 'alert-warn'}`}>{text}</div>
-      {lic.state === 'expired' && (
-        <a className="btn btn-primary btn-block" href={`/account/services`}>
-          Extend license
-        </a>
-      )}
+      <PaymentWaiting />
+      {lic.state === 'expired' && <BuyButton testId="renew-online" renew />}
       <button className="btn btn-block" onClick={again} disabled={busy} data-testid="check-again">
         {busy ? 'Checking…' : 'Check again'}
       </button>
@@ -239,12 +247,11 @@ export function TrialSection() {
         </dl>
         <p className="small muted">
           After the {t.days}-day trial you can create {t.freeDocsLimit} more documents for free, in total — deleting a document does not give it back.
-          Buy DocGen for unlimited documents on this browser, your computer and your phones.
+          Buy DocGen for unlimited documents on this browser, your computer and your phones. It unlocks here by itself once paid.
         </p>
+        <PaymentWaiting />
         <div className="grid-2" style={{ marginTop: 14 }}>
-          <a className="btn btn-primary" href="/account/services" data-testid="trial-buy">
-            Buy DocGen
-          </a>
+          <BuyButton className="btn btn-primary" testId="trial-buy" renew={false} />
           <button
             className="btn"
             data-testid="trial-check"

@@ -18,6 +18,8 @@ import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
 import { licenseLength } from './ProductPage.jsx';
 import { PriceTiles } from './Services.jsx';
 import { sortLicenses } from './ClientHome.jsx';
+import { HandoffBanner, HandoffDone } from './AppHandoff.jsx';
+import { getHandoff } from '../../handoff.js';
 import { planCards, recommendedPlan } from './ProductPage.jsx';
 
 /** The price chosen at first: the 1-year plan when there is one, else the first price. */
@@ -78,6 +80,8 @@ function OrderSummary({ product, price, pricing }) {
 /** Shown after a successful payment: the customer is signed in. */
 export function PurchaseSuccess({ result, emailEnabled, email }) {
   const l = result.license;
+  // Bought from an app's Buy button: the app activates itself, so the key and the download come second.
+  const [fromApp] = useState(() => !!getHandoff());
   return (
     <div className="success" data-testid="purchase-success">
       <span className="success-icon">
@@ -87,6 +91,7 @@ export function PurchaseSuccess({ result, emailEnabled, email }) {
         <h1>Payment successful — thank you!</h1>
         <p className="muted">Your DocGen license is ready{emailEnabled ? `. We have also emailed it to ${email}.` : '.'}</p>
       </div>
+      <HandoffDone />
       <div className="card">
         <span className="muted small">Your license code</span>
         <div className="code-box">
@@ -102,8 +107,8 @@ export function PurchaseSuccess({ result, emailEnabled, email }) {
           <dd>{l.maxDevices}</dd>
         </dl>
       </div>
-      <DownloadCard />
-      <div className="card how">
+      {!fromApp && <DownloadCard />}
+      <div className="card how" hidden={fromApp}>
         <strong>Start in 2 minutes</strong>
         <ol>
           <li>Download and install DocGen, then open it.</li>
@@ -175,10 +180,10 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
       let started;
       let confirm;
       if (signedIn) {
-        started = await clientApi.post('/checkout', { planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, tracking: pixelCookies(), refCode: getReferralCode() });
+        started = await clientApi.post('/checkout', { planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, tracking: pixelCookies(), refCode: getReferralCode(), handoff: getHandoff()?.id });
         confirm = (body) => clientApi.post(`/payments/${started.payment.id}/confirm`, body);
       } else {
-        started = await clientApi.post('/checkout/start', { ...form, planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, attribution: getAttribution(), tracking: pixelCookies() });
+        started = await clientApi.post('/checkout/start', { ...form, planId: product.id, priceId: price.id ?? undefined, acceptTerms: true, country: product.pricingCountry, attribution: getAttribution(), tracking: pixelCookies(), handoff: getHandoff()?.id });
         confirm = (body) => clientApi.post('/checkout/confirm', { checkoutToken: started.checkoutToken, ...body });
       }
       onStep(1);
@@ -204,6 +209,7 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
   return (
     <>
       <form className="card form" onSubmit={submit} data-testid="checkout-form">
+        <HandoffBanner />
         {error?.code === 'ACCOUNT_EXISTS' ? (
           <div className="alert alert-info">
             {error.message}{' '}

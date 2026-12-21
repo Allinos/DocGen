@@ -280,6 +280,7 @@ The browser (and the apps) can never create a license, choose an amount or exten
 | `ENABLE_MOCK_PAYMENTS` | off | `true` = instant fake payments for local testing (ignored in production) |
 | `TRUST_PROXY` | — | `true` behind Nginx/Caddy/a load balancer (correct client IPs for rate limits) |
 | `RATE_LIMITS` | on (off in tests) | `off` disables rate limiting (load tests only) |
+| `RENEWAL_REMINDERS` | on (when email is set up) | `off` stops the renewal reminder emails (30, 7 and 1 day before the end date, 3 and 14 days after) |
 
 More admins: `npm run create-admin -- other@example.com 'long password' admin` (roles: owner, admin, support).
 
@@ -354,6 +355,19 @@ Timestamps are stored as ISO-8601 UTC text, so the server's MySQL time zone does
   check (`/api/app/license/refresh`) of a device on the expired license moves that device to the new one (same device
   limits; never for a suspended account) — "I have renewed — check again" works without signing in or typing the key.
   A signed-in customer who opens `/buy` is offered "Renew my license" first (Services with that license chosen).
+- **Buying and renewing from inside the app** (desktop and browser app; `services/handoffs.js`, migration 010): the
+  app's Buy / Renew button shows the price (`GET /api/app/offer?country=`) and asks for a payment link for its device
+  (`POST /api/app/purchase-link` → `PORTAL_URL/pay/<random id>`). Opening the link the first time, within 2 hours,
+  signs the customer in when the app proved who they are with its license or trial token (no password typed), then
+  shows Services (renewal of that license, or a new one) or `/buy`. The checkout keeps the id in `payments.handoff_id`.
+  The app asks `POST /api/app/purchase-status` (id + its device id) every few seconds and at its next start; once
+  the payment is paid the license is activated on that device and returned like a sign-in — the app unlocks by
+  itself, nothing to type. Only the device that asked for the link can pick the license up (7 days).
+- **Renewal reminder emails** (`services/reminders.js`, hourly): 30, 7 and 1 day before a license ends and 3 and 14
+  days after, once per license, stage and end date (`license_reminders`), not when the customer already has a license
+  that runs longer. The email's **Renew DocGen** button opens `/renew?token=…` (valid 21 days): that license, its
+  prices and the payment, without signing in; paying extends the same license and signs nobody in. Needs email
+  (`SMTP_*`); `RENEWAL_REMINDERS=off` stops them.
 - The desktop app works only while the license is valid: on sign-in the server checks the account
   (password, not suspended), that a paid or admin-issued license exists, its status and its end date;
   a suspended account blocks all its licenses. The app shows the remaining days in the sidebar when

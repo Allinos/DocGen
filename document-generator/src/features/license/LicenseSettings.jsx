@@ -6,6 +6,7 @@ import { useAppData } from '../../hooks/useAppData.jsx';
 import { useConfirm, useToast } from '../../hooks/useUi.jsx';
 import ActivationOptions from './ActivationOptions.jsx';
 import { date, licenseSummary } from './licenseFormat.js';
+import { BuyButton } from './Purchase.jsx';
 
 /** Settings → License & Account */
 export default function LicenseSettings() {
@@ -91,6 +92,12 @@ export default function LicenseSettings() {
             <dt>Last checked</dt>
             <dd>{license.lastRefreshAt ? date(license.lastRefreshAt) : '—'}</dd>
           </dl>
+          {l.expiresAt && (
+            <div className="buy-block">
+              <BuyButton className={`btn ${l.daysLeft <= 30 ? 'btn-primary' : ''}`} testId="settings-renew" />
+              <span className="small muted">The time you buy is added after {date(l.expiresAt)}.</span>
+            </div>
+          )}
           <div className="row gap wrap">
             <button className="btn" onClick={refresh} disabled={busy}>
               <Icon name="refresh" size={16} /> {busy ? 'Checking…' : 'Check license now'}
@@ -107,6 +114,10 @@ export default function LicenseSettings() {
         </>
       ) : (
         <>
+          <div className="buy-block">
+            <BuyButton testId="settings-buy" />
+          </div>
+          <p className="small muted activation-or">Already paid, or have a license key?</p>
           <ActivationOptions />
         </>
       )}

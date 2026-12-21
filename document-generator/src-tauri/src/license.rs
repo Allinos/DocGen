@@ -256,6 +256,8 @@ pub fn status(conn: &Connection, data_dir: &Path) -> AppResult<Value> {
         "registerUrl": register_url,
         "websiteUrl": settings.website_url,
         "lastRefreshAt": state_get(conn, "last_refresh_at"),
+        // A payment link was opened (Buy / Renew) and its license not picked up yet: checked at start.
+        "pendingPurchase": state_get(conn, "pending_handoff").is_some(),
         "referral": if licensed { state_get(conn, "referral_link").map(|link| json!({ "link": link, "code": state_get(conn, "referral_code").unwrap_or_default() })) } else { None },
         "nowMs": now,
     }))
@@ -406,6 +408,77 @@ pub async fn license_refresh(app: tauri::AppHandle) -> AppResult<Value> {
                 Err(friendly(e))
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Buying / renewing from the app (server: services/handoffs.js)
+// ---------------------------------------------------------------------------
+
+/// What DocGen costs, for the Buy / Renew buttons: the product's prices in the currency of `country` (two letters,
+/// the company's country). Offline or an offline build: null (the buttons then show no price).
+#[tauri::command]
+pub async fn license_offer(country: Option<String>) -> AppResult<Value> {
+    if remote::settings().server_url.is_empty() {
+        return Ok(Value::Null);
+    }
+    let code: String = country.unwrap_or_default().chars().filter(|c| c.is_ascii_alphabetic()).take(2).collect::<String>().to_ascii_uppercase();
+    let path = if code.len() == 2 { format!("/api/app/offer?country={code}") } else { "/api/app/offer".to_string() };
+    Ok(blocking(move || remote::call("GET", &path, None)).await.map(|v| v["product"].clone()).unwrap_or(Value::Null))
+}
+
+/// A payment link for this computer, opened in the browser. The stored license (if any) goes with it, so renewing
+/// needs no sign-in, and the license is picked up afterwards by `license_purchase_status` — no key to type.
+/// Returns { url, opened }: `opened` false when the browser could not be started (the app shows the link).
+#[tauri::command]
+pub async fn license_purchase_link(app: tauri::AppHandle) -> AppResult<Value> {
+    use tauri::Manager;
+    use tauri_plugin_opener::OpenerExt;
+    let db = app.state::<Db>();
+    let mut body = db.with(|c| Ok(device_payload(c)))?;
+    if let Some(token) = db.with(|c| Ok(state_get(c, "license_token")))? {
+        body.insert("token".into(), Value::String(token));
+    }
+    body.insert("source".into(), Value::String("desktop".into()));
+    let response = blocking(move || remote::call("POST", "/api/app/purchase-link", Some(Value::Object(body)))).await.map_err(friendly)?;
+    let url = response["url"].as_str().unwrap_or("").to_string();
+    let handoff = response["handoff"].as_str().unwrap_or("").to_string();
+    // Only the payment page of our own server is opened.
+    let settings = remote::settings();
+    let ours = [settings.portal_url.as_str(), settings.server_url.as_str()]
+        .iter()
+        .any(|base| !base.is_empty() && url.starts_with(&format!("{base}/pay/")));
+    if !ours || handoff.len() != 32 || !handoff.chars().all(|c| c.is_ascii_hexdigit()) || !(remote::is_https(&url) || remote::is_local_dev_url(&url)) {
+        return Err(AppError::new("The payment page could not be opened. Please try again."));
+    }
+    db.with(|c| state_set(c, "pending_handoff", &handoff))?;
+    let opened = app.opener().open_url(url.clone(), None::<&str>).map_err(|e| log_error("open-url", &e.to_string())).is_ok();
+    Ok(json!({ "url": url, "opened": opened }))
+}
+
+/// Has the payment of the open link been made? Then the license is stored here, as after a sign-in.
+/// { status: 'active', license } · { status: 'waiting' } · { status: 'none' } (no link, or it expired).
+/// A network problem is an error (the app keeps waiting quietly).
+#[tauri::command]
+pub async fn license_purchase_status(app: tauri::AppHandle) -> AppResult<Value> {
+    use tauri::Manager;
+    let db = app.state::<Db>();
+    let dir = data_dir(&db);
+    let Some(handoff) = db.with(|c| Ok(state_get(c, "pending_handoff")))? else { return Ok(json!({ "status": "none" })) };
+    let device = db.with(|c| Ok(device_id(c)))?;
+    let body = json!({ "handoff": handoff, "deviceId": device });
+    match blocking(move || remote::call("POST", "/api/app/purchase-status", Some(body))).await {
+        Ok(response) if response["status"] == "active" => db.with(|c| {
+            accept_token(c, &response)?;
+            state_del(c, "pending_handoff")?;
+            Ok(json!({ "status": "active", "license": status(c, &dir)? }))
+        }),
+        Ok(_) => Ok(json!({ "status": "waiting" })),
+        Err(e) if error_code(&e) == "HANDOFF_EXPIRED" => {
+            db.with(|c| state_del(c, "pending_handoff"))?;
+            Ok(json!({ "status": "none" }))
+        }
+        Err(e) => Err(friendly(e)),
     }
 }
 

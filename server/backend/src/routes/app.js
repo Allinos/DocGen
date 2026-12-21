@@ -16,6 +16,9 @@ import { limits } from '../lib/auth.js';
 import { CODE_PATTERN, burnPasswordCheck, loadLicenseKeys, normaliseCode, signLicenseToken, verifyLicenseToken, verifyPassword } from '../lib/security.js';
 import { audit, bumpStat, getAppConfig } from '../services/common.js';
 import { activateOnDevice, daysLeft, effectiveStatus, getLicenseWithPlan, licenseForClient, licenseToken } from '../services/licenses.js';
+import { claimableHandoff, createHandoff, paidPaymentFor } from '../services/handoffs.js';
+import { detectCountry, siteForCountry } from '../services/pricing.js';
+import { cachedSitePayload } from './portal.js';
 
 const device = {
   deviceId: z.string().trim().min(8).max(80).regex(/^[A-Za-z0-9_-]+$/, 'invalid device id'),
@@ -167,6 +170,58 @@ export function appRoutes(knex) {
     await knex('devices').where({ license_id: payload.lid, device_id: body.deviceId }).update({ released_at: nowIso() });
     await audit(knex, { actorType: 'app', action: 'app.release', entity: 'license', entityId: payload.lid, details: { deviceId: body.deviceId }, ip: clientIp(req) });
     res.status(204).end();
+  });
+
+  // ------------------------------------------------------------------ buying from inside the app
+  // services/handoffs.js: the app gets a payment link for this device, the website takes the payment, and the app
+  // picks the license up by itself — no key to type, no password.
+
+  /**
+   * What DocGen costs for the app's Buy / Renew buttons: the product's prices in the country's currency (the
+   * company's country in the app, else the same detection as the website), and the option to show first.
+   */
+  r.get('/offer', limits.app, async (req, res) => {
+    const country = String(req.query.country || '').toUpperCase().slice(0, 2);
+    const site = siteForCountry(await cachedSitePayload(knex), detectCountry(req, country));
+    const product = site.products?.[0];
+    if (!product) return res.json({ product: null });
+    const prices = product.prices.map((p) => ({ id: p.id, durationDays: p.durationDays, period: p.period, label: p.label, price: p.price }));
+    const pick = prices.find((p) => p.durationDays === 365) || prices[0];
+    res.set('Cache-Control', 'no-cache').json({ product: { id: product.id, name: product.name, currency: product.currency, prices, recommendedPriceId: pick?.id ?? null } });
+  });
+
+  /** A payment link for this device (and the account the app knows, from its license or trial token). */
+  r.post('/purchase-link', limits.app, async (req, res) => {
+    const body = parse(z.object({ ...device, token: z.string().max(4000).optional().default(''), source: z.enum(['desktop', 'web']).optional().default('desktop') }), req.body);
+    const h = await createHandoff(knex, { device: body, source: body.source, token: body.token });
+    await audit(knex, { actorType: 'app', actorId: h.client_id, action: 'app.purchase_link', entity: 'handoff', details: { deviceId: body.deviceId, renewal: !!h.license_id, source: h.source }, ip: clientIp(req) });
+    res.status(201).json({ handoff: h.id, url: `${config.portalUrl}/pay/${h.id}`, renewal: !!h.license_id });
+  });
+
+  /**
+   * Has the payment of this device's link been made? Then activate its license here and return the token, like a
+   * sign-in. Asked by the app every few seconds while the payment page is open, and again at the next start.
+   */
+  r.post('/purchase-status', limits.app, async (req, res) => {
+    const body = parse(z.object({ handoff: z.string().max(40), deviceId: device.deviceId }), req.body);
+    const h = await claimableHandoff(knex, body.handoff, body.deviceId);
+    const payment = await paidPaymentFor(knex, h.id);
+    if (!payment) return res.json({ status: 'waiting' });
+    const license = await getLicenseWithPlan(knex, payment.license_id);
+    const client = license?.client_id ? await knex('clients').where({ id: license.client_id }).first() : null;
+    if (!license || (client && client.status !== 'active')) throw new ApiError(403, 'LICENSE_SUSPENDED', 'This license is not active. Please contact support.');
+    const target = { deviceId: h.device_id, deviceName: h.device_name, platform: h.platform, appVersion: h.app_version, deviceKind: h.device_kind };
+    const result = await knex.transaction(async (trx) => {
+      const activated = await activateOnDevice(trx, license, target);
+      // Bought as a new license while the app was on another one: free that place.
+      if (h.license_id && h.license_id !== activated.id) {
+        await trx('devices').where({ license_id: h.license_id, device_id: h.device_id }).whereNull('released_at').update({ released_at: nowIso() });
+      }
+      if (!h.claimed_at) await trx('purchase_handoffs').where({ id: h.id }).update({ claimed_at: nowIso() });
+      return activated;
+    });
+    if (!h.claimed_at) await logActivation(knex, client, result, target, req, 'app.purchase_activated');
+    res.json({ status: 'active', ...licenseResponse(result, client, h.device_id, h.device_kind) });
   });
 
   // ------------------------------------------------------------------ web app trial

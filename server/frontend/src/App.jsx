@@ -13,6 +13,7 @@ import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/portal
 import MobilePage from './pages/portal/MobilePage.jsx';
 import { ContactPage, DeleteAccountPage, PolicyPage } from './pages/portal/InfoPages.jsx';
 import FreeDownloadPage from './pages/portal/FreeDownload.jsx';
+import { PayLinkPage, RenewLinkPage } from './pages/portal/AppHandoff.jsx';
 import { NotFoundPage } from './pages/portal/NotFound.jsx';
 import PanelLayout from './components/PanelLayout.jsx';
 import { PartnerApplyPage, PartnerDashboard, PartnerLoginPage, PartnersPage, PartnerTermsPage } from './pages/partner/PartnerPages.jsx';
@@ -398,6 +399,8 @@ export default function App() {
                 <Route path="/delete-account" element={<DeleteAccountPage />} />
                 <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
                 <Route path="/free-download" element={<FreeDownloadPage />} />
+                <Route path="/pay/:id" element={<PayLinkPage />} />
+                <Route path="/renew" element={<RenewLinkPage />} />
                 <Route path="/articles" element={<ArticlesRoute />} />
                 <Route path="/articles/category/:category" element={<ArticlesRoute />} />
                 <Route path="/articles/:slug" element={<ArticlesRoute article />} />

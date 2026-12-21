@@ -6089,3 +6089,27 @@ a.stat:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Bought from an app's Buy / Renew button (pages/portal/AppHandoff.jsx). */
+.handoff-done {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+.handoff-done strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--good);
+}
+.handoff-done p {
+  margin: 0;
+}
+[data-testid='handoff-banner'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}

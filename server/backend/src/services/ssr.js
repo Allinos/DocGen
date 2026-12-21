@@ -74,6 +74,8 @@ export const robotsTxt = (baseUrl) =>
     'Disallow: /app/',
     'Disallow: /r/',
     'Disallow: /reset-password',
+    'Disallow: /pay/',
+    'Disallow: /renew',
     '',
     `Sitemap: ${baseUrl}/sitemap.xml`,
     '',

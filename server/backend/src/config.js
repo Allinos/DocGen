@@ -114,4 +114,6 @@ export const config = {
   mobileDist: path.resolve(serverRoot, env.MOBILE_DIST || 'mobile/dist'),
   /** Disable rate limits in automated tests unless explicitly re-enabled. */
   rateLimits: env.RATE_LIMITS ? env.RATE_LIMITS !== 'off' : env.NODE_ENV !== 'test',
+  /** Renewal reminder emails (services/reminders.js): on unless RENEWAL_REMINDERS=off; they need email (SMTP). */
+  renewalReminders: env.RENEWAL_REMINDERS !== 'off',
 };
