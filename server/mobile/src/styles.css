@@ -2315,15 +2315,6 @@ html.docgen-native .sheet-top { padding-top: 4px; }
   padding-bottom: 84px;
 }
 
-/* Web app trial: activation inside Settings → License */
-.card .card-h {
-  font-size: 17px;
-  margin: 0 0 4px;
-}
-.trial-chip {
-  background: var(--warn-bg, #fff4e5);
-}
-
 /* Setup: country quick picks, what the country sets up, tax / currency change */
 .country-quick {
   display: grid;

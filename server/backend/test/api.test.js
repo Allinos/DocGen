@@ -505,55 +505,27 @@ describe('search engines', () => {
   });
 });
 
-describe('web app trial (15 days, then 3 documents for good)', () => {
+describe('the web app is for customers with a license (no free trial)', () => {
   const web = { deviceId: 'm-webtrial-device-0001', deviceName: 'Browser', platform: 'web', appVersion: '3.8.7', deviceKind: 'mobile' };
-  let token;
-  test('a trial needs a real account', async () => {
-    const bad = await api('POST', '/api/app/trial/start', { body: { email: 'nobody@example.com', password: 'x', ...web } });
-    assert.equal(bad.status, 401);
-  });
-
-  test('start returns a signed trial token that is never a license', async () => {
+  test('an account without a license cannot open the web app', async () => {
     await api('POST', '/api/portal/auth/register', { body: { name: 'Trial Person', email: 'trial@example.com', password: 'secret-pass-1' } });
-    const r = await api('POST', '/api/app/trial/start', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web } });
-    assert.equal(r.status, 200);
-    token = r.body.token;
-    const p = verifyToken(token);
-    assert.equal(p.typ, 'trial');
-    assert.equal(p.status, 'trial');
-    assert.equal(p.days, 15);
-    assert.equal(p.freeDocsLimit, 3);
-    assert.equal(p.did, web.deviceId);
-    assert.equal(Math.round((Date.parse(p.endsAt) - Date.parse(p.startedAt)) / 86400000), 15);
-    // Not accepted where a license is expected.
-    const refresh = await api('POST', '/api/app/license/refresh', { body: { token, deviceId: web.deviceId } });
+    const r = await api('POST', '/api/app/login', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web } });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error.code, 'NO_LICENSE');
+    assert.equal((await knex('clients').where({ email: 'trial@example.com' }).first()).web_trial_started_at, null);
+  });
+
+  test('the old trial addresses refuse: older copies of the web app ask for a license', async () => {
+    const start = await api('POST', '/api/app/trial/start', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web } });
+    assert.equal(start.status, 403);
+    assert.equal(start.body.error.code, 'PAID_ONLY');
+    assert.match(start.body.error.message, /customers with a license/);
+    const doc = await api('POST', '/api/app/trial/document', { body: { token: 'x', deviceId: web.deviceId } });
+    assert.equal(doc.body.error.code, 'PAID_ONLY');
+    // INVALID_TOKEN makes an older copy forget its stored trial (lib/license.js refreshTrial until 3.8.7).
+    const refresh = await api('POST', '/api/app/trial/refresh', { body: { token: 'x', deviceId: web.deviceId } });
     assert.equal(refresh.status, 401);
-  });
-
-  test('during the trial documents are not counted; after it 3 are allowed in total', async () => {
-    const during = await api('POST', '/api/app/trial/document', { body: { token, deviceId: web.deviceId } });
-    assert.equal(during.status, 200);
-    assert.equal(verifyToken(during.body.token).freeDocsUsed, 0);
-    // The trial started 16 days ago.
-    await knex('clients').where({ email: 'trial@example.com' }).update({ web_trial_started_at: new Date(Date.now() - 16 * 86400000).toISOString() });
-    for (let i = 1; i <= 3; i += 1) {
-      const r = await api('POST', '/api/app/trial/document', { body: { token, deviceId: web.deviceId } });
-      assert.equal(r.status, 200);
-      assert.equal(verifyToken(r.body.token).freeDocsUsed, i);
-    }
-    const fourth = await api('POST', '/api/app/trial/document', { body: { token, deviceId: web.deviceId } });
-    assert.equal(fourth.status, 403);
-    assert.equal(fourth.body.error.code, 'FREE_LIMIT');
-    // Starting again (another browser) does not restart the trial or the count.
-    const again = await api('POST', '/api/app/trial/start', { body: { email: 'trial@example.com', password: 'secret-pass-1', ...web, deviceId: 'm-webtrial-device-0002' } });
-    const p = verifyToken(again.body.token);
-    assert.equal(p.freeDocsUsed, 3);
-    assert.ok(Date.parse(p.endsAt) < Date.now());
-  });
-
-  test('a forged or foreign token is refused', async () => {
-    const r = await api('POST', '/api/app/trial/document', { body: { token, deviceId: 'm-someone-else-0001' } });
-    assert.equal(r.status, 401);
+    assert.equal(refresh.body.error.code, 'INVALID_TOKEN');
   });
 });
 
@@ -627,5 +599,97 @@ describe('prices by country', () => {
     assert.ok(ok.body.countries.some((c) => c.country === 'JP'));
     const jp = await (await fetch(`${base}/api/portal/site`, { headers: { Cookie: 'dg_country=JP' } })).json();
     assert.deepEqual(docgen(jp).prices.map((p) => p.price), [25, 45, 65]);
+  });
+});
+
+// ------------------------------------------------------------------ MSIX packages (Windows Store and signed .msix)
+
+const { makeZip, appxManifest } = await import('./msix-fixture.js');
+
+describe('MSIX packages: Microsoft Store slot and signed .msix installers', () => {
+  let t;
+  const upload = (url, name, bytes) => {
+    const form = new FormData();
+    form.append('file', new Blob([bytes]), name);
+    return fetch(`${base}/api/admin${url}`, { method: 'POST', headers: { Authorization: `Bearer ${t}` }, body: form });
+  };
+  let storeMsix;
+  let testMsix;
+  let signedMsix;
+  before(async () => {
+    t = (await api('POST', '/api/admin/auth/login', { body: { email: 'owner@test.local', password: 'owner-password-1' } })).body.token;
+    const exe = { name: 'DocGen.exe', data: 'MZ fake program', deflate: false };
+    storeMsix = makeZip([{ name: 'AppxManifest.xml', data: appxManifest('12345ReyvenTechnologies.DocGenDesktop', 'CN=1A2B3C4D-AAAA-BBBB-CCCC-123456789ABC') }, exe]);
+    testMsix = makeZip([{ name: 'AppxManifest.xml', data: appxManifest('ReyvenTechnologies.DocGenDesktop.Test', 'CN=00000000-0000-0000-0000-000000000000') }, exe]);
+    signedMsix = makeZip([{ name: 'AppxManifest.xml', data: appxManifest('ReyvenTechnologies.DocGen', 'CN=Reyven Technologies, O=Reyven Technologies, C=IN'), deflate: false }, exe, { name: 'AppxSignature.p7x', data: 'PKCX signature' }]);
+  });
+
+  test('reads identity, version, signature and the TEST identity from the package itself', async () => {
+    const { readMsixInfo } = await import('../src/services/msix.js');
+    const file = (buf) => {
+      const p = path.join(dataDir, `probe-${crypto.randomUUID()}.msix`);
+      fs.writeFileSync(p, buf);
+      return p;
+    };
+    const store = readMsixInfo(file(storeMsix));
+    assert.deepEqual(
+      [store.identityName, store.publisher, store.version, store.architecture, store.displayName, store.publisherDisplayName, store.signed, store.test, store.bundle],
+      ['12345ReyvenTechnologies.DocGenDesktop', 'CN=1A2B3C4D-AAAA-BBBB-CCCC-123456789ABC', '3.9.0.0', 'x64', 'DocGen Desktop', 'Reyven Technologies', false, false, false],
+    );
+    assert.equal(readMsixInfo(file(testMsix)).test, true);
+    const signed = readMsixInfo(file(signedMsix));
+    assert.equal(signed.signed, true);
+    assert.equal(signed.publisher, 'CN=Reyven Technologies, O=Reyven Technologies, C=IN', 'stored (not deflated) manifest too');
+    const bundle = readMsixInfo(file(makeZip([{ name: 'AppxMetadata/AppxBundleManifest.xml', data: appxManifest('Reyven.Bundle', 'CN=X', '3.9.1.0') }])));
+    assert.deepEqual([bundle.identityName, bundle.version, bundle.bundle], ['Reyven.Bundle', '3.9.1.0', true]);
+    assert.ok(readMsixInfo(file(Buffer.from('MZ not a zip at all'))).error);
+    assert.ok(readMsixInfo(file(makeZip([{ name: 'readme.txt', data: 'hello' }]))).error);
+  });
+
+  test('Microsoft Store slot: upload, identity shown, admin-only download, never public', async () => {
+    assert.equal((await upload('/downloads/microsoft-store', 'DocGen.exe', 'MZ')).status, 400, 'only .msix / .msixbundle');
+    assert.equal((await upload('/downloads/microsoft-store', 'DocGen.msix', 'not a package')).status, 400, 'must be a real MSIX');
+    const up = await upload('/downloads/microsoft-store', 'DocGen_3.9.0_x64.msix', storeMsix);
+    assert.equal(up.status, 201);
+    const pkg = (await up.json()).storePackage;
+    assert.deepEqual([pkg.fileName, pkg.msix.identityName, pkg.msix.version, pkg.msix.signed, pkg.msix.test], ['DocGen_3.9.0_x64.msix', '12345ReyvenTechnologies.DocGenDesktop', '3.9.0.0', false, false]);
+    assert.equal((await api('GET', '/api/admin/downloads', { token: t })).body.storePackage.msix.identityName, '12345ReyvenTechnologies.DocGenDesktop');
+
+    assert.equal((await fetch(`${base}/api/admin/downloads/microsoft-store/file`)).status, 401, 'not without signing in');
+    const got = await fetch(`${base}/api/admin/downloads/microsoft-store/file`, { headers: { Authorization: `Bearer ${t}` } });
+    assert.equal(got.status, 200);
+    assert.match(got.headers.get('content-disposition'), /DocGen_3\.9\.0_x64\.msix/);
+    assert.ok(Buffer.from(await got.arrayBuffer()).equals(storeMsix));
+    // Not a platform: no customer or public route serves it.
+    assert.equal((await fetch(`${base}/api/free-download/microsoft-store`)).status, 404);
+    assert.ok(!(await api('GET', '/api/free-download')).body.files.some((f) => /\.msix$/.test(f.fileName || '')));
+
+    // The TEST package (no Partner Center identity) is accepted but flagged.
+    const test = await (await upload('/downloads/microsoft-store', 'DocGen_3.9.0_x64-TEST.msix', testMsix)).json();
+    assert.equal(test.storePackage.msix.test, true);
+    assert.equal(fs.readdirSync(path.join(dataDir, 'downloads', 'microsoft-store')).length, 1, 'a new upload replaces the old one');
+
+    const del = await fetch(`${base}/api/admin/downloads/microsoft-store`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
+    assert.equal(del.status, 204);
+    assert.equal((await api('GET', '/api/admin/downloads', { token: t })).body.storePackage, null);
+    assert.equal((await fetch(`${base}/api/admin/downloads/microsoft-store/file`, { headers: { Authorization: `Bearer ${t}` } })).status, 404);
+  });
+
+  test('Windows installer and free trial take a signed .msix; an unsigned one is refused (Windows would not install it)', async () => {
+    const unsigned = await upload('/downloads/windows', 'DocGen.msix', storeMsix);
+    assert.equal(unsigned.status, 400);
+    assert.equal((await unsigned.json()).error.code, 'MSIX_UNSIGNED');
+    assert.equal((await upload('/downloads/free-trial/windows', 'DocGen-trial.msix', 'junk')).status, 400);
+
+    const up = await upload('/downloads/windows', 'DocGen_3.9.0_x64.msix', signedMsix);
+    assert.equal(up.status, 201);
+    assert.equal((await up.json()).installer.msix.signed, true);
+    const trial = await upload('/downloads/free-trial/windows', 'DocGen_Trial.msix', signedMsix);
+    assert.equal(trial.status, 201);
+    const res = await fetch(`${base}/api/free-download/windows`);
+    assert.match(res.headers.get('content-disposition'), /DocGen_Trial\.msix/);
+    const admin = (await api('GET', '/api/admin/downloads', { token: t })).body;
+    assert.ok(admin.platforms.find((p) => p.id === 'windows').extensions.includes('.msix'));
+    assert.equal(admin.installers.find((i) => i.platform === 'windows').msix.identityName, 'ReyvenTechnologies.DocGen');
   });
 });

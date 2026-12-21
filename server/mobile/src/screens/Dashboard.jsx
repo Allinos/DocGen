@@ -128,15 +128,6 @@ export function LicenseChip() {
       </button>
     );
   }
-  if (lic?.trial) {
-    const t = lic.trial;
-    return (
-      <button className={`license-chip ${lic.state === 'trial' && t.daysLeft > 3 ? '' : 'warn'}`} onClick={() => go('/settings/license')} data-testid="trial-chip">
-        <Icon name="shield" size={14} />
-        {lic.state === 'trial' ? `Free trial · ${t.daysLeft} ${t.daysLeft === 1 ? 'day' : 'days'} left` : `Trial ended · ${t.freeDocsLeft} free ${t.freeDocsLeft === 1 ? 'doc' : 'docs'} left`}
-      </button>
-    );
-  }
   if (!lic?.license) return null;
   const warn = lic.daysLeft !== null && lic.daysLeft <= 30;
   return (

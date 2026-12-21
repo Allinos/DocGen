@@ -1,5 +1,26 @@
 # DocGen — test results
 
+The web app for customers with a license only (no free trial in the browser), **21 December 2026**: server `npm test`
+**107 / 107** (an account without a license refused, the old trial addresses refusing), `test:mobile` **204 / 204**
+(the activation screen with no Free trial tab, "for customers with a license", an account without a license refused,
+Buy → the checkout for this browser → waiting → paid → unlocked by itself), `test:android` **83 / 83** (the Android
+free plan unchanged).
+
+Admin → Downloads → **Microsoft Store package (MSIX)** and `.msix` in the Windows slots, **21 December 2026**: server
+`npm test` **109 / 109** (the MSIX reader — identity, version, signature, TEST identity, bundles, a file that is not a
+package; the Store slot — upload, wrong types refused, admin-only download, never public, replace, remove; an unsigned
+`.msix` refused for customers and the free trial, a signed one accepted and served), `test:portal` **274 / 274** (the
+TEST package flagged, the Partner Center identity shown, the package downloaded back by the admin, an unsigned `.msix`
+refused as the customers' Windows installer).
+
+Microsoft Store package, **21 December 2026**: GitHub Actions *DocGen build* (run 50746924018, Windows job) packed
+`DocGen_3.8.7_x64-TEST.msix` with the Windows SDK's `makeappx` (manifest checked against the MSIX schema); the MSIX_*
+repository variables were not set yet, so it is the TEST identity.
+
+Desktop "+ New Document" shows every document type at once (the business's 4 main types first, then the 16 others
+under "Other document types", no "More document types" click), **21 December 2026**: desktop end-to-end **289 / 289**,
+`npm test` **48 / 48**.
+
 Android app: Upgrade / Renew from the app, **21 December 2026**: server `npm test` **106 / 106**, `test:android` **83 / 83**
 (+ walk-through, 19 screens), `test:portal` **269 / 269**, `test:mobile` **214 / 214**, Flutter `flutter analyze` clean
 and `flutter test` **22 / 22** — Upgrade shows the price and opens this phone's payment page in the browser (name and

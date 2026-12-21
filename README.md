@@ -17,7 +17,7 @@ small businesses, by [Reyven Technologies](https://reyven.in).
 - **Server**: customer accounts, products with a price per duration (1, 2, 5 years …) and **prices per country in
   local currencies** (USD, CAD, GBP, EUR, AED … — India and unlisted countries pay INR; Admin → Products & pricing →
   By country), Razorpay payments verified on the server (amount always looked up on the server; reports and
-  partner commissions in INR), the web app's free trial (15 days, then 3 documents, kept per account), license keys with start and expiry date, computer and phone limits enforced
+  partner commissions in INR), the web app for customers with a license only (no free trial in the browser), license keys with start and expiry date, computer and phone limits enforced
   by the server, remote app configuration and ads, admin API, audit log.
 - **Website**: product page with one pricing card per plan, Help & Support (send a request), Contact Us,
   Terms & Conditions, Privacy Policy, Shipping Policy, Cancellation & Refunds; checkout asks the buyer to

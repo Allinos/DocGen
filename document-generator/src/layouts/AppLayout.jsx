@@ -28,11 +28,10 @@ const COLLAPSE_KEY = 'docgen.sidebar.collapsed';
 export function NewDocumentModal({ onClose }) {
   const { navigate } = useRouter();
   const { settings } = useAppData();
-  // The business's four main document types first; every other type one click away.
+  // Every document type at once: the business's four main types first, then all the others.
   const main = mainDocTypes(settings);
   const first = main.map((id) => DOCUMENT_TYPES.find((t) => t.id === id));
   const rest = typesForNew(settings).filter((t) => !main.includes(t.id));
-  const [more, setMore] = useState(false);
   const card = (t) => (
     <button
       key={t.id}
@@ -50,20 +49,17 @@ export function NewDocumentModal({ onClose }) {
   );
   return (
     <Modal title="Create a new document" onClose={onClose} size="lg">
-      <div className="type-grid">{first.map(card)}</div>
-      {rest.length > 0 &&
-        (more ? (
-          <>
-            <h4 className="modal-subhead">More document types</h4>
-            <div className="type-grid" data-testid="more-doc-types">
-              {rest.map(card)}
-            </div>
-          </>
-        ) : (
-          <button className="btn btn-ghost btn-block more-types-btn" onClick={() => setMore(true)} data-testid="show-more-doc-types">
-            <Icon name="plus" size={16} /> More document types ({rest.length})
-          </button>
-        ))}
+      <div className="type-grid" data-testid="main-doc-types">
+        {first.map(card)}
+      </div>
+      {rest.length > 0 && (
+        <>
+          <h4 className="modal-subhead">Other document types</h4>
+          <div className="type-grid" data-testid="more-doc-types">
+            {rest.map(card)}
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

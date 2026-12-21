@@ -1045,6 +1045,34 @@ try {
     await visitor.close();
   }
 
+  // Microsoft Store package (MSIX): kept for Partner Center, admins only; the identity is read from the package.
+  {
+    const { makeZip, appxManifest } = await import(path.join(here, '../../backend/test/msix-fixture.js'));
+    const exe = { name: 'DocGen.exe', data: 'MZ program', deflate: false };
+    const testPkg = path.join(dataDir, 'DocGen_3.8.7_x64-TEST.msix');
+    fs.writeFileSync(testPkg, makeZip([{ name: 'AppxManifest.xml', data: appxManifest('ReyvenTechnologies.DocGenDesktop.Test', 'CN=00000000-0000-0000-0000-000000000000', '3.8.7.0') }, exe]));
+    await page.getByTestId('upload-store').setInputFiles(testPkg);
+    await page.getByTestId('store-badge').filter({ hasText: 'TEST package' }).waitFor();
+    check(true, 'Microsoft Store slot: a TEST package (no Partner Center identity) is flagged — the Store would refuse it');
+    const storePkg = path.join(dataDir, 'DocGen_3.8.7_x64.msix');
+    fs.writeFileSync(storePkg, makeZip([{ name: 'AppxManifest.xml', data: appxManifest('12345ReyvenTechnologies.DocGenDesktop', 'CN=1A2B3C4D-AAAA-BBBB-CCCC-123456789ABC', '3.8.7.0') }, exe]));
+    await page.getByTestId('upload-store').setInputFiles(storePkg);
+    await page.getByTestId('store-badge').filter({ hasText: 'Ready for Partner Center' }).waitFor();
+    const ident = await page.getByTestId('store-identity').textContent();
+    check(ident.includes('12345ReyvenTechnologies.DocGenDesktop') && ident.includes('CN=1A2B3C4D-AAAA-BBBB-CCCC-123456789ABC') && ident.includes('3.8.7.0'),
+      'Microsoft Store slot: the .msix shows its identity and version (to match Partner Center)');
+    await page.getByTestId('admin-download-store').scrollIntoViewIfNeeded();
+    await shot('11c-downloads-store');
+    const [storeDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-store').click()]);
+    check(storeDl.suggestedFilename() === 'DocGen_3.8.7_x64.msix', 'admin downloads the Store package again for Partner Center');
+    check((await (await fetch(`${base}/api/free-download`)).json()).files.every((f) => !/\.msix$/.test(f.fileName || '')) && (await fetch(`${base}/api/admin/downloads/microsoft-store/file`)).status === 401,
+      'the Store package is never public');
+    // The same unsigned package as the customers' Windows installer: refused (Windows would not install it).
+    await page.getByTestId('upload-windows').setInputFiles(storePkg);
+    await page.getByTestId('upload-error').getByText('not signed').waitFor();
+    check((await page.locator('.installer-row', { hasText: 'DocGen_1.1.0_x64-setup.exe' }).count()) === 1, 'an unsigned .msix is refused for customers; the .exe stays');
+  }
+
   await page.getByTestId('nav-app-settings').click();
   await page.getByTestId('config-interval').fill('15');
   await page.getByRole('button', { name: 'Add video' }).click();

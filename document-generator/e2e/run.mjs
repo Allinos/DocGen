@@ -660,12 +660,12 @@ async function main() {
     await sleep(400);
     await clickCss('[data-testid="new-document"]');
     await waitForText('Create a new document');
-    const mainCount = await exec('return document.querySelectorAll(".modal .type-grid:not([data-testid=more-doc-types]) > *").length');
-    check(mainCount === 4 && (await exists('[data-testid="show-more-doc-types"]')), `+ New Document shows the 4 main document types first (${mainCount}) and "More document types"`);
-    await clickCss('[data-testid="show-more-doc-types"]');
-    await find('[data-testid="more-doc-types"]');
+    const mainCount = await exec('return document.querySelectorAll("[data-testid=main-doc-types] > *").length');
+    const otherCount = await exec('return document.querySelectorAll("[data-testid=more-doc-types] > *").length');
+    check(mainCount === 4 && otherCount > 10, `+ New Document shows every document type at once: the 4 main ones first, then ${otherCount} others (no extra click)`);
     const chooserText = await exec('return document.querySelector(".modal").innerText');
-    check(chooserText.includes('Reverse Quotation') && chooserText.includes('Payment Voucher'), 'the full list includes Reverse Quotation and Payment Voucher');
+    check(chooserText.includes('Reverse Quotation') && chooserText.includes('Payment Voucher') && !chooserText.includes('More document types'), 'the full list includes Reverse Quotation and Payment Voucher');
+    await shot('05b-new-document-all-types');
     await exec(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))`);
     await sleep(300);
     check(await exec('const b=document.querySelector("[data-testid=new-document]"); return b.nextElementSibling === document.querySelector("[data-testid=sales-download]")'), 'Download button next to New Document');
