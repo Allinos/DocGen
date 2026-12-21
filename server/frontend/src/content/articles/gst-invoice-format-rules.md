@@ -3,6 +3,7 @@ title: GST Invoice Format Rules: Mandatory Fields (Rule 46)
 description: GST invoice format rules under CGST Rule 46: every mandatory field on a tax invoice, HSN digits, the ₹50,000 rule, copies, time limits and e-invoices.
 date: 2026-12-03
 updated: 2026-12-10
+country: IN
 category: GST & Tax
 tags: GST invoice format, Rule 46, tax invoice, GST rules, mandatory fields
 readingTime: 9

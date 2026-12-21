@@ -11,13 +11,12 @@ import { bootSite, clientApi, money } from '../../api.js';
 import { Spinner, useLoad } from '../../components/ui.jsx';
 import Icon from '../../components/Icons.jsx';
 import CountryPicker, { payMethods, useCountrySite } from '../../components/CountryPicker.jsx';
-import { SiteFooter, SiteHeader } from '../../App.jsx';
+import { liveArticleIndex, SiteFooter, SiteHeader } from '../../App.jsx';
 import { ProblemSection } from './Pitch.jsx';
 import { DocTypes, IntroVideo, SavedOnce, Templates } from './Showcase.jsx';
 import { AndroidAppSection } from './AndroidApp.jsx';
 import { BusinessTypes, Explainer, FeatureShowcase, HowItWorks, PartnerBand, StatStrip } from './HomeSections.jsx';
 import { HeroScene } from '../../components/Illustrations.jsx';
-import ARTICLE_INDEX from 'virtual:article-index';
 
 /** Smaller features under the illustrated ones (FeatureShowcase): one line each. */
 const MORE_FEATURES = [
@@ -153,6 +152,7 @@ const shortDate = (iso) => (iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateStrin
 
 /** "Insights": the 3 newest articles, and links to a few more guides (Articles: src/content/articles). */
 function Insights() {
+  const ARTICLE_INDEX = liveArticleIndex();
   if (!ARTICLE_INDEX.length) return null;
   // The newest article of three different categories (then the newest of any), and links to six more.
   const latest = [];

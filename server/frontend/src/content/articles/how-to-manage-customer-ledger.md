@@ -1,6 +1,6 @@
 ---
 title: How to Manage a Customer Ledger (Khata) for Your Shop
-description: How to manage a customer ledger or khata for a small shop: credit sales and payments, running balances, credit limits, reminders, monthly checks and going digital.
+description: How to manage a customer ledger or khata for a small shop: credit sales, payments, running balances, credit limits, reminders and going digital.
 date: 2026-11-11
 updated: 2026-12-09
 category: Small Business

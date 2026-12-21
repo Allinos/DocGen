@@ -3,6 +3,7 @@ title: Bill of Supply Explained: When and How to Issue
 description: Bill of supply explained: who issues it under GST, composition and exempt goods, Rule 49 contents, the required declaration, and how it differs from an invoice.
 date: 2026-11-04
 updated: 2026-12-08
+country: IN
 category: GST & Tax
 tags: bill of supply, composition scheme, exempt supply, gst, rule 49
 readingTime: 6

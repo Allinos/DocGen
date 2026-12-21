@@ -1,6 +1,6 @@
 ---
 title: Payment Terms Explained: Net 30, Advance, COD
-description: Payment terms explained for small businesses: Net 15 and Net 30, advance, COD, partial and milestone payments, early-payment discounts and late fees, with wording.
+description: Payment terms explained: Net 15 and Net 30, advance, COD, part and milestone payments, early-payment discounts and late fees, with sample wording.
 date: 2026-09-30
 updated: 2026-12-03
 category: Small Business

@@ -1,8 +1,9 @@
 ---
 title: What Is a Delivery Challan? Uses, Format and Rules
-description: What is a delivery challan? When goods can move on a delivery challan under GST Rule 55, what it must contain, how many copies, and how it differs from an invoice.
+description: What is a delivery challan? When goods move on a challan under GST Rule 55, what it must contain, how many copies, and how it differs from an invoice.
 date: 2026-07-29
 updated: 2026-11-25
+country: IN
 category: Guides
 tags: delivery challan, rule 55, job work, gst, goods transport
 readingTime: 6

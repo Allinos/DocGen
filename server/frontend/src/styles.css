@@ -728,6 +728,28 @@ textarea.input {
 .site-footer-inner a {
   color: var(--muted);
 }
+/* "DocGen by country": one wrapping row of links above the copyright line. */
+.site-footer-countries {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+}
+.site-footer-countries strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.site-footer-countries a {
+  color: var(--muted);
+}
+.site-footer-countries a:hover {
+  color: var(--accent);
+}
 .footer {
   text-align: center;
   color: var(--muted);
@@ -6127,4 +6149,11 @@ a.stat:hover {
 }
 .msix-identity dd {
   overflow-wrap: anywhere;
+}
+
+/* Article written for one country: a link to that country's page below the DocGen box. */
+.article-region {
+  margin: -8px 0 24px;
+  color: var(--muted);
+  font-size: 15px;
 }

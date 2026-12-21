@@ -1,6 +1,6 @@
 ---
 title: Terms and Conditions for Quotations (Sample Clauses)
-description: Terms and conditions for quotations: sample clauses for validity, payment, delivery, taxes, exclusions, warranty and cancellation that small businesses can adapt.
+description: Terms and conditions for quotations: sample clauses for validity, payment, delivery, taxes, exclusions, warranty and cancellation to adapt.
 date: 2026-10-07
 updated: 2026-12-09
 category: Quotations

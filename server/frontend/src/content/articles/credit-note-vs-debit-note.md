@@ -1,8 +1,9 @@
 ---
 title: Credit Note vs Debit Note: When to Use Each
-description: Credit note vs debit note under GST and in general accounting: who issues each, when, required contents, time limits, and examples for returns and billing errors.
+description: Credit note vs debit note under GST and in accounting: who issues each, when, required contents, time limits, and examples for returns and errors.
 date: 2026-08-12
 updated: 2026-12-05
+country: IN
 category: Invoicing
 tags: credit note, debit note, gst, sales return, invoice correction
 readingTime: 7

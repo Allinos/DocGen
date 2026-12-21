@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App, { loadArticles } from './App.jsx';
+import App, { loadArticles, loadRegions } from './App.jsx';
+import { regionByPath } from './regionIndex.js';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { captureAttribution } from './attribution.js';
 import './styles.css';
@@ -16,6 +17,13 @@ const start = () =>
     </StrictMode>,
   );
 
-// An article page: load the article pages first, so the server-rendered article is replaced only once they are ready.
-if (/^\/articles(\/|$)/.test(window.location.pathname)) loadArticles().catch(() => {}).finally(start);
+// An article or country page: load its code (and the article's text) first, so the server-rendered page is replaced
+// only once they are ready.
+const { pathname } = window.location;
+if (/^\/articles(\/|$)/.test(pathname))
+  loadArticles()
+    .then((m) => m.prepareArticle?.(pathname))
+    .catch(() => {})
+    .finally(start);
+else if (regionByPath(pathname)) loadRegions().catch(() => {}).finally(start);
 else start();

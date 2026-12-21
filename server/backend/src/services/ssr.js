@@ -27,7 +27,7 @@ export const OG_IMAGE = { path: '/og-image.png', width: 1200, height: 630, alt: 
 /**
  * Put the page's own head into index.html: <title>, description, canonical address, robots, Open Graph and Twitter
  * card tags (with the default share picture) and the page's structured data (JSON-LD).
- * @param {object} head  { title, description, canonical, noindex, origin, og: { type, publishedTime, modifiedTime, section, tags }, jsonLd }
+ * @param {object} head  { title, description, canonical, noindex, origin, og: { type, locale, publishedTime, modifiedTime, section, tags }, jsonLd }
  */
 export function withHead(html, { title, description, canonical, noindex, origin, og = {}, jsonLd }) {
   let out = html;
@@ -39,7 +39,8 @@ export function withHead(html, { title, description, canonical, noindex, origin,
     canonical && !noindex && `<link rel="canonical" href="${esc(canonical)}" />`,
     noindex ? '<meta name="robots" content="noindex, nofollow" />' : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />',
     meta('property', 'og:site_name', 'DocGen'),
-    meta('property', 'og:locale', 'en_IN'),
+    // The page's country (an article for the UK: en_GB); India otherwise.
+    meta('property', 'og:locale', /^[a-z]{2}_[A-Z]{2}$/.test(og.locale || '') ? og.locale : 'en_IN'),
     meta('property', 'og:type', og.type || 'website'),
     meta('property', 'og:title', title),
     meta('property', 'og:description', description),

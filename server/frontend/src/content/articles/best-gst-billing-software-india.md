@@ -3,6 +3,7 @@ title: Best GST Billing Software in India (2026 Guide)
 description: Compare the best GST billing software in India for 2026: TallyPrime, Vyapar, myBillBook, Zoho, Busy, Marg and DocGen, by platform, offline use and e-invoicing.
 date: 2026-10-08
 updated: 2026-12-02
+country: IN
 category: Tools & Comparisons
 tags: GST billing software, India, GST invoice, billing app, e-invoicing
 readingTime: 10

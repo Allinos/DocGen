@@ -1,6 +1,6 @@
 ---
 title: How to Write a Purchase Order (With Sample)
-description: How to write a purchase order: fields to include, delivery and payment terms, a filled-in sample PO, and how it links to the supplier's invoice and goods receipt.
+description: How to write a purchase order: fields to include, delivery and payment terms, a sample PO, and how it links to the invoice and goods receipt.
 date: 2026-08-05
 updated: 2026-12-04
 category: Guides
