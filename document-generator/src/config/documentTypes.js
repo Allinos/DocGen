@@ -322,7 +322,7 @@ export function statusesFor(typeId, current) {
 
 /**
  * Business types offered during setup. Each brings the FOUR document types it uses most: they come first when a
- * new document is created (the others stay one click away under "More document types"). `setup: false` types are
+ * new document is created (all the others follow under "Other document types"). `setup: false` types are
  * kept for copies set up earlier; `india`: offered only for India (Bill of Supply is an Indian GST document).
  */
 export const BUSINESS_TYPES = [

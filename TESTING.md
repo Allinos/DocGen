@@ -1,5 +1,9 @@
 # DocGen — test results
 
+Desktop "+ New Document" shows every document type at once (the business's 4 main types first, then the 16 others
+under "Other document types", no "More document types" click), **21 December 2026**: desktop end-to-end **289 / 289**,
+`npm test` **48 / 48**.
+
 Android app: Upgrade / Renew from the app, **21 December 2026**: server `npm test` **106 / 106**, `test:android` **83 / 83**
 (+ walk-through, 19 screens), `test:portal` **269 / 269**, `test:mobile` **214 / 214**, Flutter `flutter analyze` clean
 and `flutter test` **22 / 22** — Upgrade shows the price and opens this phone's payment page in the browser (name and
