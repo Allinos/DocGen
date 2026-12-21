@@ -1093,6 +1093,41 @@ try {
     check(true, 'reopened without activating again (signature checked without crypto.subtle)');
   }
 
+  console.log('Free trial of the web app: a new visitor creates the free account inside the app');
+  {
+    const n = await phone();
+    // The website kept an ad click for this visitor (same site, same Local Storage).
+    await n.page.goto(`${base}/app/`);
+    await n.page.evaluate(() => localStorage.setItem('docgen.attribution', JSON.stringify({ utm_source: 'facebook', utm_medium: 'paid_social', utm_campaign: 'web-trial', at: new Date().toISOString() })));
+    await n.page.reload();
+    await n.page.getByTestId('activation').waitFor();
+    await n.page.getByTestId('signup-open').click();
+    await n.page.getByTestId('signup-name').fill('Neha Verma');
+    await n.page.getByTestId('signup-email').fill('neha.signup@example.com');
+    await n.page.getByTestId('signup-password').fill('short');
+    check(await n.page.getByTestId('activate').isDisabled(), 'sign-up: the password needs 8 characters');
+    await n.page.getByTestId('signup-password').fill('neha-pass-123');
+    await shot(n.page, '40-web-trial-signup');
+    await n.page.getByTestId('activate').click();
+    await n.page.getByTestId('setup').waitFor();
+    check(true, '"Create a free account" signs up and starts the 15-day trial without leaving the app (no checkout)');
+    const { createKnex } = await import(path.join(here, '../../backend/src/db.js'));
+    const db = createKnex({ databaseUrl: '', sqliteFile: path.join(dataDir, 'docgen.sqlite') });
+    const made = await db('clients').where({ email: 'neha.signup@example.com' }).first();
+    await db.destroy();
+    check(made && made.web_trial_started_at && made.ref_source === 'facebook' && made.ref_campaign === 'web-trial', 'the account has the trial and the ad campaign the website kept');
+    const again = await phone();
+    await again.page.goto(`${base}/app/`);
+    await again.page.getByTestId('signup-open').click();
+    await again.page.getByTestId('signup-name').fill('Neha Verma');
+    await again.page.getByTestId('signup-email').fill('neha.signup@example.com');
+    await again.page.getByTestId('signup-password').fill('neha-pass-123');
+    await again.page.getByTestId('activate').click();
+    check((await again.page.getByTestId('activation-error').textContent()).includes('already have an account'), 'sign-up with a taken email says to sign in instead');
+    await n.context.close();
+    await again.context.close();
+  }
+
   console.log('Free trial of the web app (15 days, then 3 documents for good)');
   {
     const reg = await fetch(`${base}/api/portal/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Tara Shah', email: 'tara@example.com', password: 'tara-pass-123' }) });

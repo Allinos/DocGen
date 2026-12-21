@@ -237,6 +237,45 @@ export async function startTrial(email, password) {
   return storeTrial(await call('/trial/start', { email, password, ...(await device()) }));
 }
 
+/**
+ * The ad tags and partner code the website keeps for this visitor (same site, same Local Storage; see
+ * frontend/src/attribution.js: 60 days for ad tags, 30 for a partner code), so a sign-up in the app credits them too.
+ */
+function storedAttribution() {
+  const fresh = (v, days) => v && Date.now() - Date.parse(v.at) < days * 86400000;
+  const read = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const ads = read('docgen.attribution');
+  const ref = read('docgen.referral');
+  const { at: _at, ...tags } = fresh(ads, 60) ? ads : {};
+  return fresh(ref, 30) && ref.code ? { ...tags, ref_code: ref.code } : tags;
+}
+
+/** Create a free DocGen account (name, email, password, mobile) and start the browser trial with it. */
+export async function signUpAndStartTrial({ name, email, phone, password }) {
+  let res;
+  try {
+    res = await fetch(`${serverUrl()}/api/portal/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, phone, password, attribution: storedAttribution() }),
+    });
+  } catch {
+    throw new LicenseError('OFFLINE', 'No internet connection. Connect once to create your account.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (data.error?.code === 'EMAIL_TAKEN') throw new LicenseError('EMAIL_TAKEN', 'You already have an account with this email. Choose “Sign in” and use your password.');
+    throw new LicenseError(data.error?.code || 'ERROR', data.error?.message || 'Something went wrong. Please try again.');
+  }
+  return startTrial(email, password);
+}
+
 /** Update the stored trial from the server (documents used on another browser). Never throws when offline. */
 export async function refreshTrial() {
   const record = await opened(await kvGet(TRIAL_KEY));

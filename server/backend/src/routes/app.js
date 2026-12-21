@@ -97,6 +97,7 @@ export function appRoutes(knex) {
     const body = parse(loginSchema, req.body);
     const client = await knex('clients').where({ email: body.email }).first();
     const ok = client ? await verifyPassword(body.password, client.password_hash) : await burnPasswordCheck(body.password);
+    if (client && !client.password_hash) throw noPassword();
     if (!client || !ok) throw new ApiError(401, 'INVALID_LOGIN', 'Incorrect email or password.');
     if (client.status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended. Please contact support.');
 
@@ -146,6 +147,15 @@ export function appRoutes(knex) {
     }
     await knex('devices').where({ id: deviceRow.id }).update({ last_seen_at: nowIso() });
     const client = license.client_id ? await knex('clients').where({ id: license.client_id }).first() : null;
+    // The customer renewed by buying a new license instead of extending this one: move this device to it, so
+    // "I have renewed — check again" works without signing in again or typing the new key.
+    if (client && client.status === 'active' && effectiveStatus(license) === 'expired') {
+      const renewed = await moveToRenewedLicense(knex, client, license, deviceRow);
+      if (renewed) {
+        await logActivation(knex, client, renewed, { deviceId: body.deviceId, deviceName: deviceRow.device_name, platform: deviceRow.platform, appVersion: deviceRow.app_version }, req, 'app.renewed_license');
+        return res.json(licenseResponse(renewed, client, body.deviceId, deviceRow.kind));
+      }
+    }
     res.json(licenseResponse(license, client, body.deviceId, deviceRow.kind));
   });
 
@@ -170,6 +180,7 @@ export function appRoutes(knex) {
     const body = parse(loginSchema, req.body);
     const client = await knex('clients').where({ email: body.email }).first();
     const ok = client ? await verifyPassword(body.password, client.password_hash) : await burnPasswordCheck(body.password);
+    if (client && !client.password_hash) throw noPassword();
     if (!client || !ok) throw new ApiError(401, 'INVALID_LOGIN', 'Incorrect email or password.');
     if (client.status !== 'active') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended. Please contact support.');
     if (!client.web_trial_started_at) {
@@ -267,6 +278,39 @@ function licenseResponse(license, client, deviceId, kind = 'desktop') {
     /** Dashboard → Share: the website (download) link the customer can pass on. Referral codes are for partners only. */
     share: { link: config.portalUrl, mobileLink: `${config.portalUrl}/mobile` },
   };
+}
+
+/**
+ * Accounts made at checkout have no password until the customer creates one. Say so (the website does the same)
+ * instead of "Incorrect email or password", and point to what works right away: the key from the purchase email.
+ */
+function noPassword() {
+  return new ApiError(
+    401,
+    'NO_PASSWORD',
+    `This account has no password yet. Enter the license key from your purchase email instead, or create a password at ${config.portalUrl}/forgot-password and sign in again.`,
+  );
+}
+
+/**
+ * An expired license whose owner has another usable license (bought as a new one rather than as an extension):
+ * activate that one on the same device and free the old place. Null when there is none or its device limit is full.
+ */
+async function moveToRenewedLicense(knex, client, expired, deviceRow) {
+  const device = { deviceId: deviceRow.device_id, deviceName: deviceRow.device_name, platform: deviceRow.platform, appVersion: deviceRow.app_version, deviceKind: deviceRow.kind };
+  return knex.transaction(async (trx) => {
+    const candidates = (await licenseForClient(trx, client.id, deviceRow.device_id)) || [];
+    for (const candidate of candidates.filter((l) => l.id !== expired.id)) {
+      try {
+        const moved = await activateOnDevice(trx, candidate, device);
+        await trx('devices').where({ id: deviceRow.id }).update({ released_at: nowIso() });
+        return moved;
+      } catch (e) {
+        if (e.code !== 'DEVICE_LIMIT') throw e;
+      }
+    }
+    return null;
+  });
 }
 
 /** Why an account cannot activate DocGen: an expired or blocked license, or none bought yet. */

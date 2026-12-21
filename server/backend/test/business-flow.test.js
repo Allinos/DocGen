@@ -485,6 +485,12 @@ describe('buy without an account (product page → checkout)', () => {
     assert.equal(login.body.error.code, 'NO_PASSWORD');
     const app = await api('POST', '/api/app/login', { body: { email: 'lead@example.com', password: 'whatever-123', ...device(2) } });
     assert.equal(app.status, 401, 'no password, no desktop sign-in');
+    assert.equal(app.body.error.code, 'NO_PASSWORD', 'says why, instead of "Incorrect email or password"');
+    assert.match(app.body.error.message, /license key/);
+    const trial = await api('POST', '/api/app/trial/start', { body: { email: 'lead@example.com', password: 'whatever-123', ...device(3) } });
+    assert.equal(trial.body.error.code, 'NO_PASSWORD');
+    const unknown = await api('POST', '/api/app/login', { body: { email: 'nobody-here@example.com', password: 'whatever-123', ...device(4) } });
+    assert.equal(unknown.body.error.code, 'INVALID_LOGIN');
   });
 
   test('a signed-in buyer without a password sets one without the current password', async () => {
@@ -1098,5 +1104,66 @@ describe('partner programme', () => {
     assert.equal(app.body.referral, undefined, 'customers have no referral code');
     assert.match(app.body.share.link, /^http/);
     assert.match(app.body.share.mobileLink, /\/mobile$/);
+  });
+});
+
+describe('renewing by buying a new license instead of extending', () => {
+  const pc = { deviceId: 'renew-device-0001', deviceName: 'Shop PC', platform: 'windows', appVersion: '3.8.7' };
+  let session;
+  let token;
+  let first;
+  const buyNew = async () => {
+    const co = await api('POST', '/api/portal/checkout', { token: session, body: { acceptTerms: true } });
+    assert.equal(co.status, 201, JSON.stringify(co.body));
+    const r = await api('POST', `/api/portal/payments/${co.body.payment.id}/confirm`, { token: session, body: checkoutResponse(co.body.checkout.orderId) });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    return r.body.license;
+  };
+
+  test('the app on an expired license picks up the new one at "check again"', async () => {
+    session = await register('renew-new@example.com');
+    first = await buyNew();
+    const login = await api('POST', '/api/app/login', { body: { email: 'renew-new@example.com', password: 'meena-pass-123', ...pc } });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
+    token = login.body.token;
+    await knex('licenses').where({ id: first.id }).update({ expires_at: new Date(Date.now() - 86400000).toISOString() });
+    const before = await api('POST', '/api/app/license/refresh', { body: { token, deviceId: pc.deviceId } });
+    assert.equal(before.body.license.status, 'expired', 'nothing else to move to yet');
+
+    const second = await buyNew();
+    assert.notEqual(second.code, first.code);
+    const after = await api('POST', '/api/app/license/refresh', { body: { token, deviceId: pc.deviceId } });
+    assert.equal(after.status, 200, JSON.stringify(after.body));
+    assert.equal(after.body.license.status, 'active');
+    assert.equal(after.body.license.key, second.code);
+    const rows = await knex('devices').where({ device_id: pc.deviceId });
+    assert.ok(rows.find((d) => d.license_id === first.id).released_at, 'the old license frees its place');
+    assert.ok(!rows.find((d) => d.license_id === second.id).released_at);
+    // the new token keeps refreshing normally
+    const again = await api('POST', '/api/app/license/refresh', { body: { token: after.body.token, deviceId: pc.deviceId } });
+    assert.equal(again.body.license.key, second.code);
+  });
+
+  test('not moved when the new license has no free computer, or the account is suspended', async () => {
+    session = await register('renew-full@example.com');
+    const old = await buyNew();
+    const dev = { ...pc, deviceId: 'renew-device-0002' };
+    const login = await api('POST', '/api/app/login', { body: { email: 'renew-full@example.com', password: 'meena-pass-123', ...dev } });
+    const oldToken = login.body.token;
+    await knex('licenses').where({ id: old.id }).update({ expires_at: new Date(Date.now() - 86400000).toISOString() });
+    const full = await buyNew();
+    await knex('licenses').where({ id: full.id }).update({ max_devices: 1 });
+    await knex('devices').insert({ license_id: full.id, device_id: 'someone-elses-pc', kind: 'desktop', device_name: 'Other', platform: 'windows', app_version: '3.8.7', activated_at: nowIso(), last_seen_at: nowIso() });
+    const r = await api('POST', '/api/app/license/refresh', { body: { token: oldToken, deviceId: dev.deviceId } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.license.key, old.code, 'stays on the expired license');
+    assert.equal(r.body.license.status, 'expired');
+
+    await knex('devices').where({ license_id: full.id, device_id: 'someone-elses-pc' }).update({ released_at: nowIso() });
+    const client = await knex('clients').where({ email: 'renew-full@example.com' }).first();
+    await knex('clients').where({ id: client.id }).update({ status: 'suspended' });
+    const blocked = await api('POST', '/api/app/license/refresh', { body: { token: oldToken, deviceId: dev.deviceId } });
+    assert.equal(blocked.body.license.key, old.code);
+    assert.equal(blocked.body.license.status, 'suspended');
   });
 });

@@ -351,6 +351,14 @@ try {
   await page.getByText('1095 days left').waitFor();
   check(true, 'My License: 1095 days left after the extension');
 
+  // A signed-in customer who opens /buy (an ad, the home page) is offered the renewal of the license they have, not a second key.
+  await page.goto(`${base}/buy?product=1`);
+  await page.getByTestId('co-renew-instead').waitFor();
+  check((await page.getByTestId('co-pay').textContent()).includes('additional license'), '/buy when signed in: renewing comes first, a new license is "additional"');
+  await page.getByTestId('co-renew').click();
+  await page.getByTestId('service-card').waitFor();
+  check(page.url().includes('/account/services?extend='), '/buy → Renew my license opens Services with that license chosen');
+
   // Client panel → Help & Support: a new request and its conversation.
   await page.getByTestId('nav-help-support').click();
   await page.getByTestId('new-request').click();

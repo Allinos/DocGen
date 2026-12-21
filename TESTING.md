@@ -1,5 +1,11 @@
 # DocGen — test results
 
+Renewal & sign-in fixes, **21 December 2026**: server `npm test` **95 / 95**, `test:portal` **254 / 254**, `test:mobile`
+**205 / 205**, desktop `npm test` **48 / 48** — the apps' sign-in says "no password yet" (use the key, or create a password)
+instead of "Incorrect email or password"; an expired license moves to the customer's new license at "check again"
+(not when that license is full or the account is suspended); signed-in `/buy` offers "Renew my license" first; the browser
+app's "Create a free account" signs up inside the app and starts the trial, keeping the website's ad tags / partner code.
+
 Last full run: **12 December 2026** (15-day trial then 3 free documents for good on desktop and in the browser app;
 "Other Documents"; "Non-Tax Bill"; the shorter first start (Country → Business → Template, 4 document types per
 business, "More document types" in the chooser); per-country tax rates and phone codes; prices per country in local

@@ -160,7 +160,11 @@ The browser (and the apps) can never create a license, choose an amount or exten
    either upload the installer (`.exe`/`.msi`, `.dmg`, `.AppImage`/`.deb`) or paste a link (e.g. a GitHub
    release); *Mobile* on/off shows DocGen Mobile in the client panel, the emails and the website.
    Customers get the one for their computer first. Set "Latest version" in Admin → App settings.
-5. **Desktop app**: in `document-generator/src-tauri/remote-config.json` set `serverUrl`/`portalUrl`
+5. **Old address (`docgen.reynrel.in`)**: desktop and Android builds before 3.8.7 call the old address for sign-in,
+   license checks and renewals. Keep it pointing at this same server (DNS + an HTTPS certificate for both names in
+   Caddy / Nginx) — serve it, don't redirect it: the apps send `POST` requests, which redirects do not carry reliably.
+   Without it, those customers cannot renew or activate. Keep it until Admin → Activity shows no more old versions.
+   **Desktop app**: in `document-generator/src-tauri/remote-config.json` set `serverUrl`/`portalUrl`
    to your domain and `licensePublicKey` to the key printed at server start, then build the installer
    and upload it (step 4).
 6. **Prices & website**: Admin → Products & pricing (default DocGen: 1 year ₹1,250, 2 years ₹2,250,
@@ -343,6 +347,13 @@ Timestamps are stored as ISO-8601 UTC text, so the server's MySQL time zone does
   counts active computers and phones separately (`/api/app/activate` and `/api/app/login` with
   `deviceKind`) and refuses one more than the license allows (`409 DEVICE_LIMIT`); customers free a place
   in My License, admins in Licenses. The limit is never checked only on the device.
+- **No password yet**: accounts made at checkout have no password until the customer creates one. App sign-in
+  (`/api/app/login`, `/api/app/trial/start`) then answers `NO_PASSWORD` ("enter the license key from your purchase
+  email, or create a password"), like the website, instead of "Incorrect email or password".
+- **Renewed with a new license**: when a customer buys a new license instead of extending the old one, the license
+  check (`/api/app/license/refresh`) of a device on the expired license moves that device to the new one (same device
+  limits; never for a suspended account) — "I have renewed — check again" works without signing in or typing the key.
+  A signed-in customer who opens `/buy` is offered "Renew my license" first (Services with that license chosen).
 - The desktop app works only while the license is valid: on sign-in the server checks the account
   (password, not suspended), that a paid or admin-issued license exists, its status and its end date;
   a suspended account blocks all its licenses. The app shows the remaining days in the sidebar when

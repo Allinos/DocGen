@@ -17,6 +17,7 @@ import CountryPicker, { payMethods, useCountrySite } from '../../components/Coun
 import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
 import { licenseLength } from './ProductPage.jsx';
 import { PriceTiles } from './Services.jsx';
+import { sortLicenses } from './ClientHome.jsx';
 import { planCards, recommendedPlan } from './ProductPage.jsx';
 
 /** The price chosen at first: the 1-year plan when there is one, else the first price. */
@@ -136,6 +137,20 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const signedIn = !!client.user;
+  // A signed-in customer who already has a license is renewing, nearly always: buying here would give them a second
+  // license with a new key, and the app on their computer would stay on the old one. Offer the renewal first.
+  const [renewable, setRenewable] = useState(null);
+  useEffect(() => {
+    if (!signedIn) return setRenewable(null);
+    let live = true;
+    clientApi
+      .get('/licenses')
+      .then((r) => live && setRenewable(sortLicenses(r.licenses || []).find((l) => !l.lifetime && ['active', 'expired'].includes(l.status)) || null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
 
   useEffect(() => {
     if (client.user) setForm({ name: client.user.name, phone: client.user.phone, email: client.user.email });
@@ -192,7 +207,7 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
         {error?.code === 'ACCOUNT_EXISTS' ? (
           <div className="alert alert-info">
             {error.message}{' '}
-            <Link to="/login?next=/buy" data-testid="signin-instead">
+            <Link to="/login?next=/account/services" data-testid="signin-instead">
               Sign in
             </Link>
           </div>
@@ -223,13 +238,25 @@ export function CheckoutForm({ product, price, onPrice, priceTiles = true, onSte
           error={termsError}
         />
         {children}
-        <button className="btn btn-primary btn-lg btn-block" disabled={busy} data-testid="co-pay">
-          {busy ? 'Opening payment…' : payLabel || `Continue to payment · ${money(price.price, product.currency)}`}
+        {renewable && (
+          <div className="alert alert-info" data-testid="co-renew-instead">
+            <span>
+              {renewable.status === 'expired' ? 'Your DocGen license expired on ' : 'You already have DocGen, valid until '}
+              <b>{date(renewable.expiresAt)}</b>. Renew it to keep the same key — DocGen on your computer and phones picks up the new date by
+              itself.
+            </span>
+            <button type="button" className="btn btn-primary btn-block" onClick={() => navigate(`/account/services?extend=${renewable.id}`)} data-testid="co-renew">
+              Renew my license
+            </button>
+          </div>
+        )}
+        <button className={`btn ${renewable ? '' : 'btn-primary'} btn-lg btn-block`} disabled={busy} data-testid="co-pay">
+          {busy ? 'Opening payment…' : renewable ? `Buy an additional license · ${money(price.price, product.currency)}` : payLabel || `Continue to payment · ${money(price.price, product.currency)}`}
         </button>
         {!signedIn && (
           <p className="center small muted">
             Already a customer?{' '}
-            <button type="button" className="link-btn" onClick={() => navigate('/login?next=/account')}>
+            <button type="button" className="link-btn" onClick={() => navigate('/login?next=/account/services')}>
               Sign in to renew
             </button>
           </p>
