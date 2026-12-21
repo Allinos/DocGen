@@ -1262,6 +1262,37 @@ describe('buying and renewing from inside the app (payment link, no key, no pass
     const opened = await api('POST', `/api/portal/handoff/${link.body.handoff}/open`);
     assert.equal(opened.body.token, null);
   });
+
+  test('Android app: Upgrade fills in the free account, counts as an Android sale, and activates the phone', async () => {
+    const phone = { deviceId: 'm-handoff-android-0001', deviceName: 'Android · Pixel 8', platform: 'android', appVersion: '3.8.8', deviceKind: 'mobile' };
+    const link = await api('POST', '/api/app/purchase-link', { body: { ...phone, source: 'android', contact: { name: 'Ravi Kumar', phone: '9876577777' } } });
+    assert.equal(link.status, 201, JSON.stringify(link.body));
+    assert.match(link.body.url, /\/pay\/[a-f0-9]{32}\?utm_source=android$/);
+    const opened = await api('POST', `/api/portal/handoff/${link.body.handoff}/open`);
+    assert.deepEqual([opened.body.handoff.source, opened.body.handoff.name, opened.body.handoff.phone], ['android', 'Ravi Kumar', '9876577777']);
+    const co = await payByCheckout('/api/portal/checkout/start', { name: 'Ravi Kumar', email: 'ravi.android@example.com', phone: '9876577777', handoff: link.body.handoff });
+    await api('POST', '/api/portal/checkout/confirm', { body: { checkoutToken: co.body.checkoutToken, ...checkoutResponse(co.body.checkout.orderId) } });
+    const done = await api('POST', '/api/app/purchase-status', { body: { handoff: link.body.handoff, deviceId: phone.deviceId } });
+    assert.equal(done.body.status, 'active', JSON.stringify(done.body));
+    const device = await knex('devices').where({ device_id: phone.deviceId }).first();
+    assert.equal(device.kind, 'mobile', 'counted as a phone, not a computer');
+  });
+
+  test('ANDROID_WEB_PURCHASE=off: no price and no payment link in the Android app (desktop and browser unchanged)', async () => {
+    const { config } = await import('../src/config.js');
+    config.androidWebPurchase = false;
+    try {
+      const offer = await api('GET', '/api/app/offer?app=android');
+      assert.deepEqual(offer.body, { product: null, purchase: false });
+      const link = await api('POST', '/api/app/purchase-link', { body: { deviceId: 'm-handoff-android-0002', deviceKind: 'mobile', source: 'android' } });
+      assert.equal(link.status, 403);
+      assert.equal(link.body.error.code, 'PURCHASE_OFF');
+      assert.equal((await api('GET', '/api/app/offer')).body.purchase, true);
+      assert.equal((await api('POST', '/api/app/purchase-link', { body: { ...pc, deviceId: 'handoff-device-0006' } })).status, 201);
+    } finally {
+      config.androidWebPurchase = true;
+    }
+  });
 });
 
 describe('renewal reminder emails and the renewal link', () => {

@@ -1118,6 +1118,24 @@ try {
     check(got.status === 'active' && got.license.status === 'active' && !!got.token, 'the app picks up the license by itself (signed token, no key typed)');
     await a.ctx.close();
 
+    // 1b. The Android app's Upgrade: the free account's name and mobile filled in; after paying, "Back to DocGen"
+    //     brings the app to the front (android-app manifest: docgen://purchase) and it switches Premium on.
+    const ph = { deviceId: 'm-e2e-android-0001', deviceName: 'Android · Pixel 8', platform: 'android', appVersion: '3.8.8', deviceKind: 'mobile' };
+    const alink = await post('/api/app/purchase-link', { ...ph, source: 'android', contact: { name: 'Sunil Patil', phone: '9876566666' } });
+    const an = await freshPage();
+    await an.pg.goto(alink.url);
+    await an.pg.getByTestId('checkout-form').waitFor();
+    check((await an.pg.getByTestId('handoff-banner').textContent()).includes('DocGen on your phone') && (await an.pg.getByLabel('Full name').inputValue()) === 'Sunil Patil' && (await an.pg.getByLabel('Mobile number').inputValue()) === '9876566666',
+      'Android Upgrade: checkout for the phone, name and mobile from the free account');
+    await an.pg.getByLabel('Email address').fill('sunil.android@example.com');
+    await an.pg.getByTestId('accept-terms').check();
+    await an.pg.getByTestId('co-pay').click();
+    await an.pg.getByTestId('rzp-pay').click();
+    await an.pg.getByTestId('purchase-success').waitFor();
+    check((await an.pg.getByTestId('handoff-back').getAttribute('href')) === 'intent://purchase#Intent;scheme=docgen;package=in.reynrel.docgen;end', 'after paying on the phone: "Back to DocGen" opens the Android app');
+    check((await post('/api/app/purchase-status', { handoff: alink.handoff, deviceId: ph.deviceId })).status === 'active', 'the Android app picks up the license by itself');
+    await an.ctx.close();
+
     // 2. Later, that computer taps Renew: its license token signs the customer in (they never chose a password),
     //    Services has that license chosen, and the app gets the same key with a later date.
     const renew = await post('/api/app/purchase-link', { ...pc, token: got.token });

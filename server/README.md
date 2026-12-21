@@ -280,6 +280,7 @@ The browser (and the apps) can never create a license, choose an amount or exten
 | `ENABLE_MOCK_PAYMENTS` | off | `true` = instant fake payments for local testing (ignored in production) |
 | `TRUST_PROXY` | — | `true` behind Nginx/Caddy/a load balancer (correct client IPs for rate limits) |
 | `RATE_LIMITS` | on (off in tests) | `off` disables rate limiting (load tests only) |
+| `ANDROID_WEB_PURCHASE` | on | `off` hides Upgrade / Renew (the website checkout) in the Android app; only "I have a license key" stays. For Google Play's payments policy, if needed — no app update required |
 | `RENEWAL_REMINDERS` | on (when email is set up) | `off` stops the renewal reminder emails (30, 7 and 1 day before the end date, 3 and 14 days after) |
 
 More admins: `npm run create-admin -- other@example.com 'long password' admin` (roles: owner, admin, support).
@@ -355,7 +356,7 @@ Timestamps are stored as ISO-8601 UTC text, so the server's MySQL time zone does
   check (`/api/app/license/refresh`) of a device on the expired license moves that device to the new one (same device
   limits; never for a suspended account) — "I have renewed — check again" works without signing in or typing the key.
   A signed-in customer who opens `/buy` is offered "Renew my license" first (Services with that license chosen).
-- **Buying and renewing from inside the app** (desktop and browser app; `services/handoffs.js`, migration 010): the
+- **Buying and renewing from inside the app** (desktop, browser and Android app; `services/handoffs.js`, migrations 010–011): the
   app's Buy / Renew button shows the price (`GET /api/app/offer?country=`) and asks for a payment link for its device
   (`POST /api/app/purchase-link` → `PORTAL_URL/pay/<random id>`). Opening the link the first time, within 2 hours,
   signs the customer in when the app proved who they are with its license or trial token (no password typed), then
@@ -363,6 +364,10 @@ Timestamps are stored as ISO-8601 UTC text, so the server's MySQL time zone does
   The app asks `POST /api/app/purchase-status` (id + its device id) every few seconds and at its next start; once
   the payment is paid the license is activated on that device and returned like a sign-in — the app unlocks by
   itself, nothing to type. Only the device that asked for the link can pick the license up (7 days).
+  The Android app (source `android`) opens the link in the phone's browser with `?utm_source=android`, sends the free
+  account's name and mobile to fill in the checkout, and checks when it comes back to the front; "Back to DocGen" on
+  the success page is `intent://purchase#Intent;scheme=docgen;package=in.reynrel.docgen;end`. `ANDROID_WEB_PURCHASE=off`
+  switches this off for Android (`/api/app/offer?app=android` answers `purchase: false`).
 - **Renewal reminder emails** (`services/reminders.js`, hourly): 30, 7 and 1 day before a license ends and 3 and 14
   days after, once per license, stage and end date (`license_reminders`), not when the customer already has a license
   that runs longer. The email's **Renew DocGen** button opens `/renew?token=…` (valid 21 days): that license, its

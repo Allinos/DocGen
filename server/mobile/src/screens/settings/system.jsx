@@ -10,12 +10,12 @@ import { dec } from '@desktop/utils/decimal.js';
 import Icon from '../../components/Icon.jsx';
 import { Field, Input, NumberInput, Picker, Segmented, Select, Toggle, useUi } from '../../components/ui.jsx';
 import { APP_VERSION, signOut } from '../../lib/license.js';
+import { serverUrl } from '../../lib/native.js';
 import { isInstalled, updateApp } from '../../lib/install.js';
 import { shortDate, useApp } from '../../data.jsx';
 import { SaveBar, useSettingsDraft } from './parts.jsx';
 import { TrialSection } from '../Activation.jsx';
-import BuyButton, { PaymentWaiting } from '../../components/BuyButton.jsx';
-import { native } from '../../lib/native.js';
+import BuyButton, { PaymentWaiting, purchaseAllowed, useOffer } from '../../components/BuyButton.jsx';
 
 export function TaxSection() {
   const { draft, set, dirty, save } = useSettingsDraft(['taxSystem', 'taxLabel', 'taxRates', 'defaultTaxRate']);
@@ -204,6 +204,7 @@ export function LicenseSection() {
 
 function LicenseCard({ lic, check, reload }) {
   const { toast, confirm } = useUi();
+  const offer = useOffer();
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const l = lic.license;
@@ -281,7 +282,7 @@ function LicenseCard({ lic, check, reload }) {
             <Icon name="logout" size={18} /> Sign out
           </button>
         </div>
-        {!native() && l.expiresAt && (
+        {l.expiresAt && purchaseAllowed(offer) && (
           <div className="buy-line" style={{ marginTop: 12 }}>
             <PaymentWaiting />
             <BuyButton className={`btn btn-block ${lic.daysLeft !== null && lic.daysLeft <= 30 ? 'btn-primary' : ''}`} testId="license-renew" renew />
@@ -291,7 +292,8 @@ function LicenseCard({ lic, check, reload }) {
           </div>
         )}
         <p className="small muted" style={{ marginBottom: 0 }}>
-          Manage devices and extend your license in your <a href="/account">DocGen account</a>.
+          Manage devices and extend your license in your {/* The website: same origin in the browser; in the Android app the server, opened in the phone's browser. */}
+          <a href={`${serverUrl()}/account`}>DocGen account</a>.
         </p>
       </div>
     </div>

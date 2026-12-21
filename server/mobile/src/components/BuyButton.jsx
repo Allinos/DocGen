@@ -1,30 +1,34 @@
 /**
- * Buy / Renew from the web app, with the price on the button:
+ * Buy / Renew from the app, with the price on the button:
  *
- *   [ Renew DocGen — ₹1,250 / year ] → the payment page for this browser (lib/license.js purchaseLink; signed in
- *   already when this browser has the customer's license or trial) → paid → "Back to DocGen" → the app picks the
+ *   [ Renew DocGen — ₹1,250 / year ] → the payment page for this device (lib/license.js purchaseLink; signed in
+ *   already when this device has the customer's license or trial) → paid → back in DocGen → the app picks the
  *   license up by itself (App.jsx, checkPurchase) and unlocks. Nothing to type.
  *
- * In the Android app it stays a plain link to the account (the Android app has its own Buy screen).
+ * Browser: the payment page opens in this tab ("Back to DocGen" returns to /app/).
+ * Android app: it opens in the phone's browser, with the free account's name and mobile filled in; the app checks
+ * when it comes back to the front. Hidden when the server switches buying off for Android (ANDROID_WEB_PURCHASE=off).
  */
 
 import { useEffect, useState } from 'react';
 import { countryOf } from '@desktop/config/countries.js';
 import { priceText } from '@desktop/features/license/licenseFormat.js';
+import Icon from './Icon.jsx';
 import { useUi } from './ui.jsx';
 import { useApp } from '../data.jsx';
 import { getOffer, purchaseLink } from '../lib/license.js';
-import { native } from '../lib/native.js';
+import { native, openLink } from '../lib/native.js';
 
 let offerCache = null;
 
+/** { product, purchase } from the server, or null (offline / not loaded yet). */
 export function useOffer() {
   const { company } = useApp();
   const country = countryOf(company).code;
   const key = country === 'XX' ? '' : country;
   const [offer, setOffer] = useState(offerCache?.key === key ? offerCache.offer : null);
   useEffect(() => {
-    if (native() || offerCache?.key === key) return;
+    if (offerCache?.key === key) return undefined;
     let live = true;
     getOffer(key).then((o) => {
       if (o) offerCache = { key, offer: o };
@@ -37,25 +41,27 @@ export function useOffer() {
   return offer;
 }
 
-export default function BuyButton({ className = 'btn btn-primary btn-block', testId = 'buy-docgen', renew }) {
-  const { lic } = useApp();
+/** False only when the server switched buying off for the Android app. */
+export const purchaseAllowed = (offer) => offer?.purchase !== false;
+
+export default function BuyButton({ className = 'btn btn-primary btn-block', testId = 'buy-docgen', renew, label: fixedLabel, icon }) {
+  const { lic, account, payment } = useApp();
   const { toast } = useUi();
   const offer = useOffer();
   const [busy, setBusy] = useState(false);
+  if (!purchaseAllowed(offer)) return null;
   const isRenewal = renew ?? !!lic?.license;
-  const label = isRenewal ? 'Renew DocGen' : 'Buy DocGen';
-  const price = priceText(offer);
-  if (native()) {
-    return (
-      <a className={className} href="/account/services" data-testid={testId}>
-        {label}
-      </a>
-    );
-  }
+  const label = fixedLabel || (isRenewal ? 'Renew DocGen' : 'Buy DocGen');
+  const price = priceText(offer?.product);
   const start = async () => {
     setBusy(true);
     try {
-      window.location.assign(await purchaseLink());
+      const url = await purchaseLink(native() ? account : null);
+      if (native()) {
+        await openLink(url);
+        payment?.started();
+        setBusy(false);
+      } else window.location.assign(url);
     } catch (e) {
       toast(e.message, 'bad');
       setBusy(false);
@@ -63,6 +69,8 @@ export default function BuyButton({ className = 'btn btn-primary btn-block', tes
   };
   return (
     <button type="button" className={className} onClick={start} disabled={busy} data-testid={testId}>
+      {icon && <Icon name={icon} size={18} />}
+      {icon ? ' ' : ''}
       {busy ? 'Opening the payment page…' : price ? `${label} — ${price}` : label}
     </button>
   );

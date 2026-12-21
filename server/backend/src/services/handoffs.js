@@ -31,7 +31,7 @@ const age = (h) => Date.now() - Date.parse(h.created_at);
  * A new hand-off for a device. `token`: the license or trial token the app holds (optional); a token that is not
  * valid for this device is ignored, so the purchase is simply not linked to an account.
  */
-export async function createHandoff(knex, { device, source, token }) {
+export async function createHandoff(knex, { device, source, token, contact = {} }) {
   let clientId = null;
   let licenseId = null;
   const payload = token ? verifyLicenseToken(token) : null;
@@ -51,6 +51,8 @@ export async function createHandoff(knex, { device, source, token }) {
     device_name: (device.deviceName || '').slice(0, 120),
     platform: (device.platform || '').slice(0, 20),
     app_version: (device.appVersion || '').slice(0, 20),
+    contact_name: String(contact.name || '').slice(0, 120),
+    contact_phone: String(contact.phone || '').slice(0, 30),
     client_id: clientId,
     license_id: licenseId,
     created_at: nowIso(),
@@ -81,6 +83,9 @@ export const publicHandoff = (h) => ({
   deviceName: h.device_name,
   platform: h.platform,
   renewal: !!h.license_id,
+  // Android: the free account's name and mobile number, for the checkout form.
+  name: h.contact_name || '',
+  phone: h.contact_phone || '',
 });
 
 /** The paid payment of a hand-off (the latest, if a customer paid twice), or null. */

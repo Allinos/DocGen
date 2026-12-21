@@ -15,7 +15,7 @@ import { hashes, verify } from '@noble/ed25519';
 import { sha512 } from '@noble/hashes/sha2.js';
 import { kvDel, kvGet, kvSet } from './db.js';
 import { opened, sealed } from './vault.js';
-import { serverUrl } from './native.js';
+import { native, serverUrl } from './native.js';
 
 export const APP_VERSION = '3.8.7';
 const DAY = 86400000;
@@ -348,18 +348,26 @@ export async function trialStatus() {
 
 // ------------------------------------------------------------------ buying / renewing from the web app
 // Same as the desktop app (server services/handoffs.js): Buy / Renew asks the server for a payment link for this
-// browser, the website takes the payment (signed in already when this browser has the customer's license or trial),
-// and the app picks the license up by itself when it is opened again — no key to type. Browser only: the Android
-// app keeps its own Buy screen.
+// browser or phone, the website takes the payment (signed in already when this device has the customer's license or
+// trial), and the app picks the license up by itself when it comes back — no key to type. In the Android app the
+// link opens in the phone's browser (source 'android', the free account's name and mobile filled in), and the app
+// checks when it comes back to the front (android-app/lib/main.dart sends 'docgen:resume').
 
 const PENDING_KEY = 'docgen.mobile.purchase';
 const CLAIM_DAYS = 7;
 
-/** The price list for the Buy / Renew buttons (country: the business's, else detected by the server). Null offline. */
+/**
+ * The price list for the Buy / Renew buttons (country: the business's, else detected by the server):
+ * { product, purchase } — purchase false: buying is switched off for the Android app (server ANDROID_WEB_PURCHASE).
+ * Null offline.
+ */
 export async function getOffer(country = '') {
+  const q = new URLSearchParams({ ...(country ? { country } : {}), ...(native() ? { app: 'android' } : {}) });
   try {
-    const res = await fetch(`${serverUrl()}/api/app/offer${country ? `?country=${encodeURIComponent(country)}` : ''}`);
-    return res.ok ? (await res.json()).product : null;
+    const res = await fetch(`${serverUrl()}/api/app/offer${String(q) ? `?${q}` : ''}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    return { product: body.product || null, purchase: body.purchase !== false };
   } catch {
     return null;
   }
@@ -383,10 +391,18 @@ const forgetPurchase = () => {
 
 export const hasPendingPurchase = () => !!pendingPurchase();
 
-/** A payment link for this browser; kept so the license is picked up when the app opens again. Returns its URL. */
-export async function purchaseLink() {
+/**
+ * A payment link for this device; kept so the license is picked up when the app comes back. Returns its URL.
+ * contact: the Android app's free account { name, phone }, to fill in the checkout.
+ */
+export async function purchaseLink(contact = null) {
   const held = (await opened(await kvGet('license'))) || (await opened(await kvGet(TRIAL_KEY)));
-  const link = await call('/purchase-link', { ...(await device()), token: held?.token || '', source: 'web' });
+  const link = await call('/purchase-link', {
+    ...(await device()),
+    token: held?.token || '',
+    source: native() ? 'android' : 'web',
+    ...(contact ? { contact: { name: String(contact.name || '').slice(0, 120), phone: String(contact.phone || '').slice(0, 30) } } : {}),
+  });
   try {
     localStorage.setItem(PENDING_KEY, JSON.stringify({ id: link.handoff, at: Date.now() }));
   } catch {

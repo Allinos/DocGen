@@ -513,21 +513,50 @@ try {
   await a.page.getByTestId('plan').waitFor();
   check(true, 'the 22nd: "See plans" opens Plan & Account');
   await clearCalls(a.page);
+  check((await a.page.getByTestId('plan-upgrade').textContent()).includes('Upgrade to Premium — ₹1,250 / year'), 'Upgrade shows the price');
   await a.page.getByTestId('plan-upgrade').click();
+  await a.page.getByTestId('payment-waiting').waitFor();
   const buy = (await calls(a.page, 'open'))[0]?.args.url || '';
-  check(buy.startsWith(`${base}/buy?`) && buy.includes('name=Ravi+Kumar') && buy.includes('phone=98765+43210'), 'Upgrade opens the website checkout with the account filled in');
+  check(/\/pay\/[a-f0-9]{32}\?utm_source=android$/.test(buy), "Upgrade opens this phone's payment page in the phone's browser (still counted as Android)");
+  check(true, 'the app shows "Waiting for your payment"');
 
-  console.log('Upgrade: activate the license (the data stays on the phone)');
-  const { client } = await admin('POST', '/clients', { name: 'Ravi Kumar', email: 'ravi@example.com', password: 'ravi-pass-123', business_name: 'Ravi Traders' });
-  const [license] = (await admin('POST', '/licenses', { clientId: client.id, activateNow: true, maxMobileDevices: 1 })).licenses;
-  await a.page.getByTestId('plan-have-license').click();
-  await a.page.getByTestId('plan-license-key').fill(license.code);
-  await a.page.getByTestId('plan-activate').click();
-  await a.page.getByText('DocGen is upgraded: no limits and no ads').waitFor({ timeout: 20000 });
-  check((await a.page.getByText('Your data stays on this phone').count()) >= 1 && (await a.page.getByTestId('plan-transfer').count()) === 0, 'upgraded: no limits, no ads; nothing is copied online (the data stays on the phone)');
-  check((await calls(a.page, 'account.upgraded'))[0]?.args.licenseKey === license.code, 'the account is marked as upgraded (Firebase)');
+  console.log("Upgrade: pay in the phone's browser, come back — Premium is on by itself (no key to type)");
+  // The phone's browser (not the app): the checkout for this phone, the free account's name and mobile filled in.
+  const site = await browser.newContext({ ...PHONE, userAgent: PHONE.userAgent.replace('; wv', '') });
+  const web = await site.newPage();
+  await web.goto(buy);
+  await web.getByTestId('handoff-banner').waitFor();
+  check((await web.getByTestId('handoff-banner').textContent()).includes('DocGen on your phone'), 'the payment page says it is for DocGen on this phone');
+  check((await web.getByTestId('co-name').inputValue()) === 'Ravi Kumar' && (await web.getByTestId('co-phone').inputValue()).replace(/\D/g, '').endsWith('9876543210'),
+    'name and mobile come from the free account (only the email is typed)');
+  await web.getByTestId('co-email').fill('ravi@example.com');
+  await web.getByTestId('accept-terms').check();
+  await web.getByTestId('co-pay').click();
+  await web.getByRole('button', { name: 'I have paid' }).click();
+  // Back in the app before the bank transfer is confirmed: still waiting.
+  await a.page.evaluate(() => window.dispatchEvent(new Event('docgen:resume')));
+  await a.page.waitForTimeout(800);
+  check(await a.page.getByTestId('payment-waiting').isVisible(), 'back in the app before the payment is confirmed: still "Waiting for your payment"');
+  const handoffId = buy.match(/\/pay\/([a-f0-9]{32})/)[1];
+  {
+    const { createKnex } = await import(path.join(here, '../../backend/src/db.js'));
+    const db = createKnex({ databaseUrl: '', sqliteFile: path.join(dataDir, 'docgen.sqlite') });
+    const pay = await db('payments').where({ handoff_id: handoffId }).first();
+    await db.destroy();
+    await admin('POST', `/payments/${pay.id}/mark-paid`, { reference: 'UTR-ANDROID-1' });
+  }
+  await web.reload();
+  await web.close();
+  await site.close();
+  // Android tells the web app it is back in front (lib/main.dart resumeScript).
+  await a.page.evaluate(() => window.dispatchEvent(new Event('docgen:resume')));
+  await a.page.getByText('Premium is on').waitFor({ timeout: 20000 });
+  check(true, 'back in the app: "Thank you! Premium is on … no limits and no ads" — nothing typed');
+  const bought = await a.page.evaluate(() => JSON.parse(localStorage.getItem('docgen.mobile.license') || '{}'));
+  check((await calls(a.page, 'account.upgraded'))[0]?.args.licenseKey === bought.key && !!bought.key, 'the free account is marked as upgraded (Firebase) with the new license');
   await a.page.getByTestId('license-card').waitFor();
-  check(true, 'Plan & Account now shows the license');
+  check((await a.page.getByTestId('license-renew').textContent()).includes('Renew DocGen — ₹'), 'Plan & Account now shows the license, with Renew and the price');
+  await shot(a.page, '14-premium-on');
   await a.page.goto(`${base}/app/#/`);
   await a.page.getByTestId('dashboard').waitFor();
   const lastScreen = (await calls(a.page, 'screen')).at(-1).args;
@@ -541,6 +570,52 @@ try {
   await a.page.getByTestId('save-doc').click();
   await a.page.getByTestId('share-doc').waitFor();
   check(true, 'no limits after the upgrade (21st invoice saved)');
+
+  console.log('Premium ended: Renew from the app');
+  {
+    const { createKnex } = await import(path.join(here, '../../backend/src/db.js'));
+    const db = createKnex({ databaseUrl: '', sqliteFile: path.join(dataDir, 'docgen.sqlite') });
+    await db('licenses').where({ code: bought.key }).update({ expires_at: new Date(Date.now() - 86400000).toISOString() });
+    await db.destroy();
+  }
+  await a.page.goto(`${base}/app/#/settings/plan`);
+  await a.page.getByTestId('license-check').click();
+  await a.page.getByTestId('plan-ended').waitFor();
+  check((await a.page.getByTestId('plan-upgrade').textContent()).includes('Renew Premium — ₹1,250 / year'), 'Premium ended: back on the free plan, "Renew Premium" with the price');
+  await clearCalls(a.page);
+  await a.page.getByTestId('plan-upgrade').click();
+  await a.page.getByTestId('payment-waiting').waitFor();
+  const renewUrl = (await calls(a.page, 'open'))[0]?.args.url || '';
+  const site2 = await browser.newContext({ ...PHONE, userAgent: PHONE.userAgent.replace('; wv', '') });
+  const web2 = await site2.newPage();
+  await web2.goto(renewUrl);
+  await web2.getByTestId('service-card').waitFor();
+  check(web2.url().includes('/account/services?extend=') && (await web2.getByTestId('handoff-banner').textContent()).includes('Renewing DocGen on your phone'),
+    'Renew opens the renewal of that license, signed in by the phone (no password)');
+  await site2.close();
+
+  console.log('"I have a license key" still works (another phone)');
+  {
+    const k = await phone();
+    await k.page.goto(`${base}/app/`);
+    await k.page.getByTestId('welcome-explore').click();
+    await k.page.getByTestId('setup').waitFor();
+    await k.page.getByTestId('setup-next').click();
+    await k.page.getByTestId('company-name').fill('Key Stores');
+    await k.page.getByTestId('setup-next').click();
+    await k.page.getByTestId('setup-save').click();
+    await k.page.getByTestId('dashboard').waitFor();
+    const { client } = await admin('POST', '/clients', { name: 'Kavya Rao', email: 'kavya@example.com', password: 'kavya-pass-123', business_name: 'Key Stores' });
+    const [license] = (await admin('POST', '/licenses', { clientId: client.id, activateNow: true, maxMobileDevices: 1 })).licenses;
+    await k.page.goto(`${base}/app/#/settings/plan`);
+    await k.page.getByTestId('plan-have-license').click();
+    await k.page.getByTestId('plan-license-key').fill(license.code);
+    await k.page.getByTestId('plan-activate').click();
+    await k.page.getByText('DocGen is upgraded: no limits and no ads').waitFor({ timeout: 20000 });
+    await k.page.getByTestId('license-card').waitFor();
+    check(true, 'a license key bought elsewhere upgrades the phone');
+    await k.context.close();
+  }
 
   // Pictures for the website (frontend/public/screenshots/android-*.png, AndroidApp.jsx), at phone size.
   for (const [from, to] of [['03-home', 'home'], ['05-retail-bill-payment', 'bill'], ['12-ledger', 'ledger'], ['07-reports', 'reports']]) {

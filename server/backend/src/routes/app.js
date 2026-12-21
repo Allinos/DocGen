@@ -181,21 +181,35 @@ export function appRoutes(knex) {
    * company's country in the app, else the same detection as the website), and the option to show first.
    */
   r.get('/offer', limits.app, async (req, res) => {
+    // ?app=android: nothing to sell when Buy is switched off for the Android app (config.androidWebPurchase).
+    if (req.query.app === 'android' && !config.androidWebPurchase) return res.set('Cache-Control', 'no-cache').json({ product: null, purchase: false });
     const country = String(req.query.country || '').toUpperCase().slice(0, 2);
     const site = siteForCountry(await cachedSitePayload(knex), detectCountry(req, country));
     const product = site.products?.[0];
-    if (!product) return res.json({ product: null });
+    if (!product) return res.json({ product: null, purchase: true });
     const prices = product.prices.map((p) => ({ id: p.id, durationDays: p.durationDays, period: p.period, label: p.label, price: p.price }));
     const pick = prices.find((p) => p.durationDays === 365) || prices[0];
-    res.set('Cache-Control', 'no-cache').json({ product: { id: product.id, name: product.name, currency: product.currency, prices, recommendedPriceId: pick?.id ?? null } });
+    res.set('Cache-Control', 'no-cache').json({ product: { id: product.id, name: product.name, currency: product.currency, prices, recommendedPriceId: pick?.id ?? null }, purchase: true });
   });
 
   /** A payment link for this device (and the account the app knows, from its license or trial token). */
   r.post('/purchase-link', limits.app, async (req, res) => {
-    const body = parse(z.object({ ...device, token: z.string().max(4000).optional().default(''), source: z.enum(['desktop', 'web']).optional().default('desktop') }), req.body);
-    const h = await createHandoff(knex, { device: body, source: body.source, token: body.token });
+    const body = parse(
+      z.object({
+        ...device,
+        token: z.string().max(4000).optional().default(''),
+        source: z.enum(['desktop', 'web', 'android']).optional().default('desktop'),
+        // Android: the free account (Firebase) — fills in the checkout.
+        contact: z.object({ name: z.string().trim().max(120).optional().default(''), phone: z.string().trim().max(30).optional().default('') }).optional().default({}),
+      }),
+      req.body,
+    );
+    if (body.source === 'android' && !config.androidWebPurchase) throw new ApiError(403, 'PURCHASE_OFF', 'Buying is not available in the Android app. Enter your license key instead.');
+    const h = await createHandoff(knex, { device: body, source: body.source, token: body.token, contact: body.contact });
     await audit(knex, { actorType: 'app', actorId: h.client_id, action: 'app.purchase_link', entity: 'handoff', details: { deviceId: body.deviceId, renewal: !!h.license_id, source: h.source }, ip: clientIp(req) });
-    res.status(201).json({ handoff: h.id, url: `${config.portalUrl}/pay/${h.id}`, renewal: !!h.license_id });
+    // utm_source=android: the website counts Android upgrades as before (they used to open /buy?utm_source=android).
+    const url = `${config.portalUrl}/pay/${h.id}${h.source === 'android' ? '?utm_source=android' : ''}`;
+    res.status(201).json({ handoff: h.id, url, renewal: !!h.license_id });
   });
 
   /**

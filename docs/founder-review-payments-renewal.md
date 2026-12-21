@@ -81,7 +81,14 @@ Gaps:
 > Renew with the price on the lock screens, Settings → License and the day counter; the payment page opens for that
 > device, signed in by the app's license or trial; after paying the app unlocks by itself, and shows "Waiting for your
 > payment" until a bank transfer is confirmed. Renewal reminder emails (30 / 7 / 1 day before, 3 / 14 days after) link
-> to a one-click `/renew` page that pays without signing in. The Android app is unchanged (P2).
+> to a one-click `/renew` page that pays without signing in.
+>
+> **Android done (21 Dec 2026, part of P2):** Upgrade / Renew Premium with the price opens the phone's own payment page
+> (free account's name and mobile filled in, renewal signed in by the phone's license); "Back to DocGen" (or switching
+> back) switches Premium on by itself and marks the Firebase account as paid — no key, no password. The server switch
+> `ANDROID_WEB_PURCHASE=off` hides buying in the Android app without an app update. **Still open:** confirm the Play
+> payments programme (section 2.3); partner referrals for Play installs (Install Referrer, `/r/CODE?to=android`); and a new
+> Android release (raise the version in `pubspec.yaml`, `config.dart` and the web app) to ship it.
 
 | # | Bug | Evidence | Impact |
 |---|---|---|---|

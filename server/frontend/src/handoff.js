@@ -35,5 +35,12 @@ export function clearHandoff() {
   }
 }
 
-/** "Windows computer", "this browser" … for the notes on the page. */
-export const deviceText = (h) => (h.source === 'web' ? 'DocGen in this browser' : `DocGen on ${h.deviceName || 'your computer'}`);
+/** "DocGen on Front Desk PC", "DocGen in this browser", "DocGen on your phone" … for the notes on the page. */
+export const deviceText = (h) =>
+  h.source === 'web' ? 'DocGen in this browser' : h.source === 'android' ? 'DocGen on your phone' : `DocGen on ${h.deviceName || 'your computer'}`;
+
+/**
+ * "Back to DocGen" in the Android app: an intent link (Chrome and most Android browsers) that brings the app to the
+ * front (android-app AndroidManifest: docgen://purchase); the app then picks the license up by itself.
+ */
+export const ANDROID_RETURN = 'intent://purchase#Intent;scheme=docgen;package=in.reynrel.docgen;end';

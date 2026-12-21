@@ -12,10 +12,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Field, Header, Input, Sheet, Spinner, Toggle, back, go, useUi } from '../components/ui.jsx';
-import { useApp } from '../data.jsx';
+import { shortDate, useApp } from '../data.jsx';
+import BuyButton, { PaymentWaiting } from '../components/BuyButton.jsx';
 import { call } from '../engine/api.js';
 import { activateWithKey, activateWithLogin, formatKey, status as licenseStatus } from '../lib/license.js';
-import { bridge, native, openLink, serverUrl } from '../lib/native.js';
+import { bridge, native } from '../lib/native.js';
 import { BONUS_SETTING, FREE_LIMITS, bonusOf, isLimitError, limitOf } from '../lib/plan.js';
 import { SMS_SETTING } from '../lib/notify.js';
 import { DUE_REMINDERS_SETTING, dueRemindersOn, syncDues } from '../lib/dues.js';
@@ -357,12 +358,6 @@ function ActivateSheet({ onClose, onDone }) {
   );
 }
 
-/** The website's checkout, with the free account's name and mobile filled in. */
-const upgradeUrl = (account) => {
-  const q = new URLSearchParams({ utm_source: 'android', ...(account ? { name: account.name || '', phone: account.phone || '' } : {}) });
-  return `${serverUrl()}/buy?${q}`;
-};
-
 /** Settings → Plan & Account. */
 export function PlanSection() {
   const { lic, reload } = useApp();
@@ -414,9 +409,14 @@ export function PlanSection() {
         <p className="small muted" style={{ margin: 0 }}>
           The basic account is free and includes every feature. Premium: unlimited documents, payments and customers, no ads, and DocGen on your computer too. Your data stays on this phone.
         </p>
-        <button className="btn btn-primary btn-block btn-lg" onClick={() => openLink(upgradeUrl(account))} data-testid="plan-upgrade">
-          <Icon name="crown" size={18} /> Upgrade to Premium
-        </button>
+        {lic?.license?.expiresAt && Date.parse(lic.license.expiresAt) < Date.now() && (
+          <div className="alert alert-warn" data-testid="plan-ended">
+            Your Premium ended on {shortDate(lic.license.expiresAt)}. Renew it here — it switches on by itself once paid, no key to type.
+          </div>
+        )}
+        <PaymentWaiting />
+        {/* The website's checkout for this phone, with the free account's name and mobile filled in (BuyButton.jsx). */}
+        <BuyButton className="btn btn-primary btn-block btn-lg" testId="plan-upgrade" icon="crown" label={lic?.license ? 'Renew Premium' : 'Upgrade to Premium'} />
         <button className="btn btn-block" onClick={() => setActivating(true)} data-testid="plan-have-license">
           <Icon name="key" size={18} /> I have a license key
         </button>

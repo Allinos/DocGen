@@ -16,7 +16,7 @@ import { TERMS_REQUIRED, TermsCheck, usePayment } from '../../components/Payment
 import Icon from '../../components/Icons.jsx';
 import { pixelCookies } from '../../pixel.js';
 import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
-import { clearHandoff, deviceText, getHandoff, saveHandoff } from '../../handoff.js';
+import { ANDROID_RETURN, clearHandoff, deviceText, getHandoff, saveHandoff } from '../../handoff.js';
 import { PriceTiles } from './Services.jsx';
 
 /** /pay/<id> */
@@ -75,7 +75,7 @@ export function HandoffBanner() {
   if (!h) return null;
   return (
     <div className="alert alert-info" data-testid="handoff-banner">
-      <Icon name={h.source === 'web' ? 'globe' : 'monitor'} size={16} /> {h.renewal ? 'Renewing' : 'Activating'} {deviceText(h)}. After the payment it
+      <Icon name={h.source === 'web' ? 'globe' : h.source === 'android' ? 'phone' : 'monitor'} size={16} /> {h.renewal ? 'Renewing' : 'Activating'} {deviceText(h)}. After the payment it
       unlocks by itself — nothing to type.
     </div>
   );
@@ -97,6 +97,13 @@ export function HandoffDone() {
         <>
           <p className="muted small">Go back to DocGen — it is ready to use.</p>
           <a className="btn btn-primary" href="/app/" data-testid="handoff-back">
+            Back to DocGen
+          </a>
+        </>
+      ) : h.source === 'android' ? (
+        <>
+          <p className="muted small">Go back to the DocGen app: Premium is switched on by itself — no key to type.</p>
+          <a className="btn btn-primary" href={ANDROID_RETURN} data-testid="handoff-back">
             Back to DocGen
           </a>
         </>

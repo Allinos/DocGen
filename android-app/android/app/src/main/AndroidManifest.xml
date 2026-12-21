@@ -33,6 +33,16 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- "Back to DocGen" on the website after paying (frontend/src/handoff.js: intent://purchase#Intent;scheme=docgen;…).
+                 It only brings DocGen to the front; the app then picks the license up by itself (lib/main.dart). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="docgen" android:host="purchase" />
+            </intent-filter>
+            <!-- That link must not open a second app screen: Flutter's own deep-link routing stays off. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
         </activity>
         <!-- Scheduled due date reminders (flutter_local_notifications). -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
