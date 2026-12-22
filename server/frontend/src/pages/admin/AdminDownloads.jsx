@@ -387,8 +387,8 @@ function StorePackage({ pkg, busy, onUpload, onRemove, onError }) {
       )}
       {m?.test && (
         <p className="small tone-bad-text" style={{ margin: 0 }}>
-          Built without the Partner Center identity. In Partner Center open the app → Product management → Product identity, copy the values into GitHub →
-          Settings → Secrets and variables → Actions → Variables (MSIX_IDENTITY_NAME, MSIX_PUBLISHER), run the DocGen build again and upload the new .msix.
+          Built without the Partner Center identity, so Partner Center refuses it. Run the DocGen build again (it now uses DocGen's identity from
+          Partner Center → Product management → Product identity) and upload the new DocGen_&lt;version&gt;_x64.msix.
         </p>
       )}
     </section>

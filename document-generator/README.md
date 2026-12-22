@@ -348,17 +348,19 @@ Keep it with the other installers in the DocGen admin panel: **Admin → Downloa
 only; it shows the package identity and version, flags a TEST package, and its Download button gives the file back
 for Partner Center). The customer and free-trial Windows slots take a `.msix` only when it is signed.
 
-One-time setup:
+The package identity is DocGen's own from Partner Center (DocGen Desktop → **Product management → Product
+identity**) and is built into `msix/make-msix.ps1`:
 
-1. Partner Center: the existing EXE/MSI submission holds the name *DocGen Desktop*. Delete that name there, then
-   create a new **MSIX** app and reserve *DocGen Desktop* for it (as the certification report says).
-2. In the new app: **Product management → Product identity**. Copy into GitHub → Settings → Secrets and variables →
-   Actions → **Variables**:
-   - `MSIX_IDENTITY_NAME` ← *Package/Identity/Name*
-   - `MSIX_PUBLISHER` ← *Package/Identity/Publisher* (starts with `CN=`)
-   - `MSIX_PUBLISHER_DISPLAY_NAME` ← *Package/Properties/PublisherDisplayName* (default: Reyven Technologies)
-   - `MSIX_DISPLAY_NAME` ← the reserved app name, if not *DocGen Desktop*
-3. Run the build again. Without the first two variables the build makes `…-TEST.msix`, which the Store refuses.
+- *Package/Identity/Name* `ReyvenTechnologies.DocGenDesktop`
+- *Package/Identity/Publisher* `CN=337986BF-B0EA-4405-A8CE-8CC645800A81` (package family name
+  `ReyvenTechnologies.DocGenDesktop_s50n8vzaa1zdg`)
+- *PublisherDisplayName* Reyven Technologies, app name *DocGen Desktop*
+
+Partner Center refuses a package whose identity differs ("Invalid package identity name / family name / publisher
+name"). For another Partner Center app, set the repository variables `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER`,
+`MSIX_PUBLISHER_DISPLAY_NAME` and `MSIX_DISPLAY_NAME` (GitHub → Settings → Secrets and variables → Actions →
+Variables); they override the built-in values. Old builds made without the identity are named `…-TEST.msix` and
+can't be uploaded.
 
 Notes: the version is the app's version with `.0` added (`3.8.7.0`); raise the app version for every Store upload.
 The Store installs and updates the app. Windows keeps the files the Store version creates in AppData in the app's own
