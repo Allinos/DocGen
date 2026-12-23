@@ -1,6 +1,6 @@
 ---
 title: How to Write an Experience Certificate (Samples)
-description: How to write an experience certificate or experience letter: required details, tone, what not to include, verification tips, and two samples you can adapt today.
+description: How to write an experience certificate or letter: required details, tone, what not to include, verification tips, and two samples to adapt.
 date: 2026-09-02
 updated: 2026-11-18
 category: HR Documents
@@ -66,7 +66,7 @@ When in doubt, give a factual letter. It is rarely wrong to confirm what your re
 
 **Match the records.** The joining date should match the appointment letter; the last working day should match the full-and-final settlement. Visa and background-check agencies do compare these.
 
-**Issue on time.** Ideally on the last working day, or with the full-and-final settlement. Holding the certificate back as leverage over notice-period disputes is a common practice, and a common source of complaints.
+**Issue on time.** Ideally on the last working day, or with the full-and-final settlement. Holding the certificate back as a bargaining chip in notice-period disputes is a common practice, and a common source of complaints.
 
 ## Sample 1: Standard experience certificate
 

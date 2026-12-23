@@ -1,6 +1,6 @@
 ---
 title: Invoice Numbering Best Practices for Small Business
-description: Invoice numbering best practices: sequential series, GST's 16-character rule, yearly resets, prefixes per branch and document type, and fixing gaps or duplicates.
+description: Invoice numbering best practices: sequential series, GST's 16-character rule, yearly resets, prefixes per branch, and fixing gaps or duplicates.
 date: 2026-09-23
 updated: 2026-12-06
 category: Invoicing

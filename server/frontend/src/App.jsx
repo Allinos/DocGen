@@ -5,6 +5,8 @@ import { DialogProvider, Spinner, ToastProvider } from './components/ui.jsx';
 import Icon from './components/Icons.jsx';
 import { REYVEN_PARTNERS_URL, SUPPORT_EMAIL } from './constants.js';
 import ARTICLE_INDEX from 'virtual:article-index';
+import { isLive } from './content/frontmatter.js';
+import { REGION_INDEX } from './regionIndex.js';
 import { track } from './pixel.js';
 import ProductPage from './pages/portal/ProductPage.jsx';
 import CheckoutPage from './pages/portal/Checkout.jsx';
@@ -63,6 +65,26 @@ function ArticlesRoute({ article = false }) {
     );
   }
   const Page = article ? mod.ArticlePage : mod.default;
+  return <Page />;
+}
+
+/** The country pages (/gst-billing-software-assam …) load only when one is opened (main.jsx loads it first on arrival). */
+let regionsModule = null;
+export const loadRegions = () => import('./pages/portal/RegionPage.jsx').then((m) => (regionsModule = m));
+function RegionRoute() {
+  const [mod, setMod] = useState(regionsModule);
+  useEffect(() => {
+    if (!mod) loadRegions().then(setMod, () => {});
+  }, [mod]);
+  if (!mod) {
+    return (
+      <div className="site">
+        <SiteHeader nav />
+        <Spinner />
+      </div>
+    );
+  }
+  const Page = mod.default;
   return <Page />;
 }
 
@@ -201,10 +223,17 @@ export function SiteHeader({ nav = false }) {
   );
 }
 
-/** Footer "Resources": featured articles first, then the newest (up to 6), from the article list (vite.config.js). */
-export const footerArticles = (n = 6) => [...ARTICLE_INDEX.filter((a) => a.featured), ...ARTICLE_INDEX.filter((a) => !a.featured)].slice(0, n);
+/** The published articles today (scheduled ones appear on their date), newest first: the light list of vite.config.js. */
+export const liveArticleIndex = () => ARTICLE_INDEX.filter((a) => isLive(a));
 
-const FOOTER_COLUMNS = [
+/** Footer "Resources": featured articles first, then the newest (up to 6). */
+export const footerArticles = (n = 6) => {
+  const live = liveArticleIndex();
+  return [...live.filter((a) => a.featured), ...live.filter((a) => !a.featured)].slice(0, n);
+};
+
+/** The footer's columns, worked out when drawn, so a scheduled article shows on its day without a restart. */
+const footerColumns = () => [
   ['Product', [{ href: '/#features', label: 'Features' }, { href: '/#pricing', label: 'Pricing' }, { to: '/mobile', label: 'Mobile app' }, { to: '/free-download', label: 'Free Download' }, { to: '/login', label: 'Login' }]],
   [
     'Resources',
@@ -237,7 +266,7 @@ export function SiteFooter() {
           <p>Simple, professional GST invoices and business documents on your computer and phone.</p>
           <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
         </div>
-        {FOOTER_COLUMNS.map(([title, links]) => (
+        {footerColumns().map(([title, links]) => (
           <nav key={title} className={`site-footer-col ${title === 'Resources' ? 'site-footer-resources' : ''}`} aria-label={title} data-testid={`footer-${title.toLowerCase()}`}>
             <strong>{title}</strong>
             {links.map((l) => (
@@ -246,6 +275,16 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
+      {REGION_INDEX.length > 0 && (
+        <nav className="site-footer-countries" aria-label="DocGen by country" data-testid="footer-countries">
+          <strong>DocGen by country:</strong>
+          {REGION_INDEX.map((r) => (
+            <Link key={r.path} to={r.path}>
+              {r.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="site-footer-inner">
         <span>
           © 2025-{new Date().getFullYear()} DocGen · a product of{' '}
@@ -404,6 +443,9 @@ export default function App() {
                 <Route path="/articles" element={<ArticlesRoute />} />
                 <Route path="/articles/category/:category" element={<ArticlesRoute />} />
                 <Route path="/articles/:slug" element={<ArticlesRoute article />} />
+                {REGION_INDEX.map((r) => (
+                  <Route key={r.path} path={r.path} element={<RegionRoute />} />
+                ))}
                 <Route path="/account-deletion" element={<Navigate to="/delete-account" replace />} />
                 <Route path="/account" element={<PortalLayout />}>
                   <Route index element={<ClientHome />} />

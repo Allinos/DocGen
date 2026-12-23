@@ -1,6 +1,6 @@
 ---
 title: How to Create a Payment Receipt (With Example)
-description: How to create a payment receipt: what to include, receipts against invoices and part-payments, GST receipt vouchers for advances, cash rules, and a sample format.
+description: How to create a payment receipt: what to include, receipts for part-payments, GST receipt vouchers for advances, cash rules, and a sample format.
 date: 2026-10-28
 updated: 2026-12-02
 category: Guides

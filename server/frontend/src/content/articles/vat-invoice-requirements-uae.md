@@ -3,7 +3,8 @@ title: UAE VAT Invoice Requirements: Tax Invoice Rules
 description: UAE VAT invoice requirements explained: mandatory fields of full and simplified tax invoices, the AED 10,000 rule, the 14-day deadline and e-invoicing.
 date: 2026-07-30
 updated: 2026-12-06
-category: GST & Tax
+country: AE
+category: VAT & Sales Tax
 tags: UAE VAT, tax invoice, FTA, simplified tax invoice, Dubai
 readingTime: 9
 ---

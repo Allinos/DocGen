@@ -3,7 +3,8 @@ title: Sales Tax Invoice in the USA: What to Include
 description: What a US sales tax invoice should include, how state and local rules vary, exemption certificates and nexus after Wayfair, with a practical invoice layout.
 date: 2026-07-02
 updated: 2026-11-16
-category: GST & Tax
+country: US
+category: VAT & Sales Tax
 tags: sales tax invoice, USA, sales tax, exemption certificate, small business
 readingTime: 9
 ---

@@ -215,7 +215,7 @@ export function createApp(knex, { logger = console, vite = null } = {}) {
   app.get('/robots.txt', (req, res) => res.set('Cache-Control', 'public, max-age=3600').type('text/plain').send(robotsTxt(baseUrl(req))));
   app.get('/sitemap.xml', async (req, res) => {
     const renderer = vite ? null : await loadRenderer(config.portalDist);
-    res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(sitemapXml(baseUrl(req), renderer?.SITEMAP || renderer?.INDEXED_PATHS || DEFAULT_PATHS));
+    res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(sitemapXml(baseUrl(req), renderer?.sitemap?.() || renderer?.SITEMAP || renderer?.INDEXED_PATHS || DEFAULT_PATHS));
   });
 
   // React client portal + admin panel (single-page app), on the same port as the API.

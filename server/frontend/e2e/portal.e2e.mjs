@@ -484,15 +484,19 @@ try {
   check((await nj.getByTestId('offer-faq').textContent()).includes('What happens after I pay?') && (await nj.getByTestId('offer-pay').count()) === 1, 'without JavaScript the whole offer page is there (down to the FAQ and the plans)');
   // Every public page carries its whole text in the HTML (for search engines, link previews and AI assistants).
   const PAGES_NOJS = [
-    ['/', ['Pricing', 'FAQ', '₹1,250'], 'DocGen — GST invoices'],
-    ['/buy', ['1 year', '₹1,250'], 'Buy DocGen'],
-    ['/mobile', ['DocGen on your phone', 'Google Play'], 'DocGen on your phone'],
+    ['/', ['Pricing', 'FAQ', '₹1,250'], 'GST Billing & Invoice Software'],
+    ['/buy', ['1 year', '₹1,250'], 'DocGen Pricing'],
+    ['/mobile', ['DocGen on your phone', 'Google Play'], 'GST Billing App for Android'],
     ['/support', ['Help'], 'Help & Support'],
     ['/contact', ['We are happy to help'], 'Contact Us'],
     ['/terms', ['Terms & Conditions', 'Last updated'], 'Terms & Conditions'],
     ['/privacy', ['Privacy Policy'], 'Privacy Policy'],
     ['/refunds', ['Refund'], 'Cancellation & Refunds'],
     ['/delete-account', ['Delete your DocGen account', 'What we delete', 'What we keep'], 'Delete your account'],
+    // Country pages and guides, for search in India, Assam and abroad.
+    ['/gst-billing-software-assam', ['Assam', 'Frequently asked questions'], 'Assam'],
+    ['/vat-invoice-software-uae', ['VAT', 'Frequently asked questions'], 'UAE'],
+    ['/articles/gst-registration-assam-threshold', ['Assam', 'Frequently asked questions'], 'GST Registration in Assam'],
   ];
   for (const [url, texts, title] of PAGES_NOJS) {
     await nj.goto(`${base}${url}`);

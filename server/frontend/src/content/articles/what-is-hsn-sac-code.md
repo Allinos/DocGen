@@ -3,6 +3,7 @@ title: What Is an HSN Code and SAC Code Under GST?
 description: What is an HSN code and SAC code under GST? How the codes are structured, how many digits your invoice needs, how to find the right code, and mistakes to avoid.
 date: 2026-10-14
 updated: 2026-12-07
+country: IN
 category: GST & Tax
 tags: hsn code, sac code, gst, gstr-1, tax invoice
 readingTime: 6

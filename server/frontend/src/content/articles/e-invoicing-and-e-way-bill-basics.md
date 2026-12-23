@@ -1,8 +1,9 @@
 ---
 title: E-Invoicing and E-Way Bill Basics (India, 2026)
-description: E-invoicing and e-way bill basics for India as of December 2026: who must comply, IRN and QR code, the 30-day rule, e-way bill limits, validity and common errors.
+description: E-invoicing and e-way bill basics for India: who must comply, IRN and QR code, the 30-day rule, e-way bill limits, validity and common errors.
 date: 2026-10-21
 updated: 2026-12-10
+country: IN
 category: GST & Tax
 tags: e-invoicing, e-way bill, irn, gst, compliance india
 readingTime: 8

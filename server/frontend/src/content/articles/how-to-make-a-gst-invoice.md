@@ -3,6 +3,7 @@ title: How to Make a GST Invoice (With a Worked Example)
 description: How to make a GST invoice that meets Rule 46: mandatory fields, CGST/SGST vs IGST, HSN codes, invoice timing and a worked example for small Indian businesses.
 date: 2026-07-08
 updated: 2026-12-02
+country: IN
 category: GST & Tax
 tags: gst invoice, tax invoice, rule 46, cgst sgst igst, india
 readingTime: 7

@@ -28,7 +28,13 @@ import { PartnerApplyPage, PartnerLoginPage, PartnersPage, PartnerTermsPage } fr
 import FreeDownloadPage, { FREE_DOWNLOAD_FAQ, TRIAL_DAYS } from './pages/portal/FreeDownload.jsx';
 import ArticlesIndex, { ArticlePage } from './pages/portal/Articles.jsx';
 import { NotFoundPage } from './pages/portal/NotFound.jsx';
-import { ARTICLES, articleCategories, categoryBySlug, categoryPath, getArticle, renderArticle } from './articles.js';
+import { articleBody, articleCategories, categoryBySlug, categoryPath, getArticle, liveArticles, registerArticleFiles, renderArticle } from './articles.js';
+import { articlesForCountry, languageTag } from './content/frontmatter.js';
+import { REGION_INDEX, regionByPath, renderRegion } from './regions.js';
+import RegionPage from './pages/portal/RegionPage.jsx';
+
+// The server has the text of every article (the browser loads only the one being read).
+registerArticleFiles(import.meta.glob('./content/articles/*.md', { query: '?raw', import: 'default', eager: true }));
 
 const POLICY_DESCRIPTIONS = {
   terms: 'Terms & Conditions for DocGen licenses, the website and the apps: buying, license use, computers and phones, updates, support and liability.',
@@ -41,25 +47,25 @@ const POLICY_DESCRIPTIONS = {
 export const PAGES = {
   '/': {
     element: <ProductPage />,
-    title: 'DocGen — GST invoices, quotations & business documents software',
-    description: 'DocGen: create GST invoices, quotations, delivery challans and receipts on your computer and phone. Simple, works offline, pay once — no monthly fees.',
+    title: 'GST Billing & Invoice Software for Small Business | DocGen',
+    description: 'Make GST invoices, quotations, delivery challans and receipts in a minute on your PC and phone. Works offline, 10 templates, pay once, no auto-debit.',
     index: true,
     software: true,
   },
   '/offer': { element: <OfferPage />, title: 'DocGen — invoices, quotations & business documents', description: 'DocGen special offer: GST invoices, quotations and business documents in under a minute.', index: false },
-  '/buy': { element: <CheckoutPage />, title: 'Buy DocGen — choose your plan', description: 'Buy a DocGen license: pay once for the period you choose, no auto-debit. UPI, cards and netbanking. 7-day refund policy.', index: true, software: true },
-  '/mobile': { element: <MobilePage />, title: 'DocGen on your phone — DocGen for Android', description: 'DocGen for Android on Google Play: GST bills, payments, a customer ledger and reminders on your phone. Free to start.', index: true },
+  '/buy': { element: <CheckoutPage />, title: 'DocGen Pricing: Pay Once, No Auto-Debit | Buy a License', description: 'Buy DocGen billing and invoice software: pay once for the period you choose, no auto-debit. One license covers 1 computer + 2 phones. UPI, cards, netbanking.', index: true, software: true },
+  '/mobile': { element: <MobilePage />, title: 'GST Billing App for Android | DocGen on your phone', description: 'Make GST bills, quotations and receipts on your Android phone, even offline, with payments, a customer ledger and reminders. Free plan on Google Play; DocGen Mobile is included with every license.', index: true },
   '/free-download': {
     element: <FreeDownloadPage />,
-    title: `Free Download — DocGen ${TRIAL_DAYS}-day free trial for Windows, Mac & Linux`,
-    description: `Download DocGen free for ${TRIAL_DAYS} days: GST invoice, quotation and business document software for Windows, macOS and Linux. Works offline, no card needed.`,
+    title: `Free Billing Software Download for PC (Windows, Mac) | DocGen`,
+    description: `Download DocGen free for ${TRIAL_DAYS} days: GST billing, invoice and quotation software for Windows, macOS and Linux. Works offline, no card needed.`,
     index: true,
     software: true,
     faq: FREE_DOWNLOAD_FAQ.map(([question, answer]) => ({ question, answer })),
   },
-  '/support': { element: <SupportPage />, title: 'Help & Support · DocGen', description: 'Answers to common questions about DocGen, guides and how to reach us. We reply within one working day.', index: true },
-  '/contact': { element: <ContactPage />, title: 'Contact Us · DocGen', description: 'Contact DocGen: email, phone and business hours. Questions before buying, license help or anything else.', index: true },
-  '/partners': { element: <PartnersPage />, title: 'Become a Software Sales Partner · DocGen by reyven.in', description: 'Earn extra income selling business software. Recommend DocGen to shops and businesses and earn a commission on every sale and renewal. Free to join, apply on reyven.in.', index: true },
+  '/support': { element: <SupportPage />, title: 'Help & Support · DocGen', description: 'Answers to common questions about DocGen billing software: installing, licenses, GST settings and templates. Ask us anything; we reply within one working day.', index: true },
+  '/contact': { element: <ContactPage />, title: 'Contact Us · DocGen by Reyven Technologies', description: 'Contact DocGen (Reyven Technologies): email, phone and business hours. Questions before buying, license help, partnerships or anything else.', index: true },
+  '/partners': { element: <PartnersPage />, title: 'Billing Software Reseller & Referral Partner Programme · DocGen', description: 'For CAs, tax consultants, computer shops and trainers: recommend DocGen billing software to your clients and earn a commission on every sale and renewal. Free to join.', index: true },
   '/partner-terms': { element: <PartnerTermsPage />, title: 'Partner Terms & Conditions · DocGen', description: 'Terms of the DocGen Partner Programme: eligibility, referral rules, commissions, payouts, refunds, fraud prevention and termination.', index: true },
   '/delete-account': { element: <DeleteAccountPage />, title: 'Delete your account · DocGen', description: 'How to delete your DocGen account (Android app or website): what is deleted, what is kept and for how long.', index: true },
   '/partners/apply': { element: <PartnerApplyPage />, title: 'Apply · DocGen Partner Programme', description: 'Apply to the DocGen Partner Programme.', index: false },
@@ -75,6 +81,14 @@ const APP_ONLY = new Set(['/register', '/reset-password', '/partner']);
 const SIGNED_OUT = { user: null, refresh: () => {}, signIn: () => {}, signOut: () => {}, setUser: () => {} };
 
 // ------------------------------------------------------------ structured data
+/** Names of the countries (and Assam) the articles and country pages are written for. */
+const COUNTRY_NAMES = {
+  IN: 'India', 'IN-AS': 'Assam, India', US: 'United States', GB: 'United Kingdom', IE: 'Ireland', AE: 'United Arab Emirates', SA: 'Saudi Arabia',
+  OM: 'Oman', BH: 'Bahrain', QA: 'Qatar', KW: 'Kuwait', CA: 'Canada', AU: 'Australia', NZ: 'New Zealand', SG: 'Singapore', MY: 'Malaysia',
+  ZA: 'South Africa', NP: 'Nepal', BD: 'Bangladesh', BT: 'Bhutan', LK: 'Sri Lanka', PK: 'Pakistan', KE: 'Kenya', NG: 'Nigeria', PH: 'Philippines',
+  ID: 'Indonesia', JP: 'Japan', DE: 'Germany', FR: 'France', NL: 'Netherlands', ES: 'Spain', IT: 'Italy',
+};
+
 const iso = (day) => (day ? `${day}T00:00:00+05:30` : undefined);
 
 function organization(origin, payload) {
@@ -87,6 +101,9 @@ function organization(origin, payload) {
     logo: { '@type': 'ImageObject', url: `${origin}/logo.png`, width: 192, height: 192 },
     email: payload?.supportEmail || SUPPORT_EMAIL,
     ...(business.phone ? { telephone: business.phone } : {}),
+    ...(business.address ? { address: { '@type': 'PostalAddress', streetAddress: business.address, addressCountry: 'IN' } } : {}),
+    // Where DocGen is sold: India first (Assam is home), and the countries the app is set up for.
+    areaServed: [...new Set(['IN', ...REGION_INDEX.flatMap((r) => r.countries.map((c) => c.slice(0, 2)))])].map((c) => ({ '@type': 'Country', name: COUNTRY_NAMES[c] || c })),
     contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: payload?.supportEmail || SUPPORT_EMAIL, availableLanguage: ['English', 'Hindi'] },
   };
 }
@@ -96,7 +113,7 @@ const website = (origin) => ({
   '@id': `${origin}/#website`,
   url: `${origin}/`,
   name: 'DocGen',
-  inLanguage: 'en-IN',
+  inLanguage: 'en',
   publisher: { '@id': `${origin}/#organization` },
   // The articles have a search (/articles?q=…).
   potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${origin}/articles?q={search_term_string}` }, 'query-input': 'required name=search_term_string' },
@@ -173,8 +190,8 @@ function articleRoute(path, origin) {
     return {
       element: <ArticlesIndex />,
       route: '/articles',
-      title: 'Articles & guides: invoices, quotations, GST and business letters · DocGen',
-      description: 'Free guides for Indian small businesses: GST invoices, quotations, delivery challans, business letters, HR documents and tax basics — with formats and examples.',
+      title: 'Invoice, GST & VAT Guides for Small Businesses · DocGen',
+      description: 'Free guides for small businesses in India, Assam and worldwide: GST and VAT invoices, quotations, sales tax, delivery challans, business letters and HR documents.',
       index: true,
       graph: [
         breadcrumbs(origin, [{ name: 'Home', path: '/' }, { name: 'Articles' }]),
@@ -184,7 +201,7 @@ function articleRoute(path, origin) {
           url: `${origin}/articles`,
           name: 'DocGen articles & guides',
           isPartOf: { '@id': `${origin}/#website` },
-          hasPart: ARTICLES.slice(0, 20).map((a) => ({ '@type': 'Article', headline: a.title, url: `${origin}/articles/${a.slug}` })),
+          hasPart: liveArticles().slice(0, 20).map((a) => ({ '@type': 'Article', headline: a.title, url: `${origin}/articles/${a.slug}` })),
         },
       ],
     };
@@ -197,7 +214,7 @@ function articleRoute(path, origin) {
       element: <ArticlesIndex />,
       route: '/articles/category/:category',
       title: `${cat.name} articles & guides · DocGen`,
-      description: `${cat.name}: ${cat.count} practical guide${cat.count === 1 ? '' : 's'} for small businesses from DocGen — formats, examples, GST rules and step-by-step instructions.`.slice(0, 160),
+      description: `${cat.name}: ${cat.count} practical guide${cat.count === 1 ? '' : 's'} for small businesses from DocGen — formats, examples, tax rules and step-by-step instructions.`.slice(0, 160),
       index: true,
       graph: [breadcrumbs(origin, [{ name: 'Home', path: '/' }, { name: 'Articles', path: '/articles' }, { name: cat.name }])],
     };
@@ -209,13 +226,16 @@ function articleRoute(path, origin) {
   const url = `${origin}/articles/${article.slug}`;
   const { faq } = renderArticle(article);
   const image = `${origin}/og-image.png`;
+  const lang = languageTag(article.country);
+  const place = article.country ? COUNTRY_NAMES[article.country] || COUNTRY_NAMES[article.country.slice(0, 2)] : null;
   return {
     element: <ArticlePage />,
     route: '/articles/:slug',
-    title: `${article.title} · DocGen`,
+    // Search results show about 60 characters: keep the brand only when it still fits.
+    title: article.title.length <= 58 ? `${article.title} · DocGen` : article.title,
     description: article.description || `${article.title} — a DocGen guide for small businesses.`,
     index: true,
-    og: { type: 'article', publishedTime: iso(article.date), modifiedTime: iso(article.updated), section: article.category, tags: article.tags },
+    og: { type: 'article', locale: lang.replace('-', '_'), publishedTime: iso(article.date), modifiedTime: iso(article.updated), section: article.category, tags: article.tags },
     graph: [
       {
         '@type': 'Article',
@@ -230,8 +250,9 @@ function articleRoute(path, origin) {
         image,
         articleSection: article.category,
         keywords: article.tags.join(', ') || undefined,
-        wordCount: article.body.split(/\s+/).filter(Boolean).length,
-        inLanguage: 'en-IN',
+        wordCount: String(articleBody(article.slug) || '').split(/\s+/).filter(Boolean).length,
+        inLanguage: lang,
+        ...(place ? { spatialCoverage: { '@type': 'Place', name: place } } : {}),
         isPartOf: { '@id': `${origin}/#website` },
       },
       breadcrumbs(origin, [
@@ -240,6 +261,44 @@ function articleRoute(path, origin) {
         { name: article.category, path: categoryPath(article.category) },
         { name: article.title },
       ]),
+      ...(faq.length ? [faqPage(url, faq)] : []),
+    ],
+  };
+}
+
+// ------------------------------------------------------------ country pages
+/** { element, title, description, … } for a country page (/gst-billing-software-assam …), or undefined. */
+function regionRoute(path, origin) {
+  const region = regionByPath(path);
+  if (!region) return undefined;
+  const url = `${origin}${region.path}`;
+  const { faq } = renderRegion(region);
+  const lang = languageTag(region.country);
+  const places = region.countries.map((c) => COUNTRY_NAMES[c] || c);
+  const guides = articlesForCountry(liveArticles(), region.countries).slice(0, 12);
+  return {
+    element: <RegionPage />,
+    route: region.path,
+    title: region.title,
+    description: region.description,
+    index: true,
+    software: true,
+    og: { type: 'website', locale: lang.replace('-', '_') },
+    graph: [
+      {
+        '@type': 'WebPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: region.heading,
+        description: region.description || undefined,
+        inLanguage: lang,
+        isPartOf: { '@id': `${origin}/#website` },
+        about: { '@id': `${origin}/#software` },
+        ...(region.updated ? { dateModified: iso(region.updated) } : {}),
+        spatialCoverage: places.map((name) => ({ '@type': 'Place', name })),
+        ...(guides.length ? { hasPart: guides.map((a) => ({ '@type': 'Article', headline: a.title, url: `${origin}/articles/${a.slug}` })) } : {}),
+      },
+      breadcrumbs(origin, [{ name: 'Home', path: '/' }, { name: region.label }]),
       ...(faq.length ? [faqPage(url, faq)] : []),
     ],
   };
@@ -258,7 +317,7 @@ export function render(url, payload, { origin = SITE_URL } = {}) {
   const path = url.split('?')[0].replace(/\/+$/, '') || '/';
   if (APP_ONLY.has(path)) return null;
   const base = String(origin || SITE_URL).replace(/\/+$/, '');
-  const page = PAGES[path] ? { ...PAGES[path], route: path } : articleRoute(path, base) || NOT_FOUND;
+  const page = PAGES[path] ? { ...PAGES[path], route: path } : articleRoute(path, base) || regionRoute(path, base) || NOT_FOUND;
   setServerBoot(payload);
   try {
     const html = renderToString(
@@ -300,15 +359,22 @@ export function render(url, payload, { origin = SITE_URL } = {}) {
 
 const newest = (articles) => articles.reduce((max, a) => ((a.updated || a.date) > max ? a.updated || a.date : max), '');
 
-/** The pages search engines may list (sitemap.xml): [{ path, lastmod? }] — articles with the date they last changed. */
-export const SITEMAP = [
-  ...Object.entries(PAGES)
-    .filter(([, p]) => p.index)
-    .map(([path]) => ({ path, ...(path === '/' && ARTICLES.length ? { lastmod: newest(ARTICLES) } : {}) })),
-  ...(ARTICLES.length ? [{ path: '/articles', lastmod: newest(ARTICLES) }] : [{ path: '/articles' }]),
-  ...articleCategories().map((c) => ({ path: `/articles/category/${c.slug}`, lastmod: newest(ARTICLES.filter((a) => a.category === c.name)) })),
-  ...ARTICLES.map((a) => ({ path: `/articles/${a.slug}`, ...(a.updated || a.date ? { lastmod: a.updated || a.date } : {}) })),
-];
-
-/** Addresses of the pages search engines may list (older servers read this list). */
-export const INDEXED_PATHS = SITEMAP.map((e) => e.path);
+/**
+ * The pages search engines may list (sitemap.xml): [{ path, lastmod? }] — country pages and articles with the date
+ * they last changed. Worked out on every request, so a scheduled article joins the sitemap on its day.
+ */
+export function sitemap() {
+  const articles = liveArticles();
+  return [
+    ...Object.entries(PAGES)
+      .filter(([, p]) => p.index)
+      .map(([path]) => ({ path, ...(path === '/' && articles.length ? { lastmod: newest(articles) } : {}) })),
+    ...REGION_INDEX.map((r) => {
+      const lastmod = [r.updated, newest(articlesForCountry(articles, r.countries))].filter(Boolean).sort().pop();
+      return { path: r.path, ...(lastmod ? { lastmod } : {}) };
+    }),
+    ...(articles.length ? [{ path: '/articles', lastmod: newest(articles) }] : [{ path: '/articles' }]),
+    ...articleCategories(articles).map((c) => ({ path: `/articles/category/${c.slug}`, lastmod: newest(articles.filter((a) => a.category === c.name)) })),
+    ...articles.map((a) => ({ path: `/articles/${a.slug}`, ...(a.updated || a.date ? { lastmod: a.updated || a.date } : {}) })),
+  ];
+}

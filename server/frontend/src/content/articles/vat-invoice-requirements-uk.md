@@ -3,7 +3,8 @@ title: UK VAT Invoice Requirements: HMRC Rules Explained
 description: UK VAT invoice requirements from HMRC: what full, simplified and modified VAT invoices must show, the £250 rule, the 30-day deadline and record keeping.
 date: 2026-07-16
 updated: 2026-11-24
-category: GST & Tax
+country: GB
+category: VAT & Sales Tax
 tags: UK VAT, VAT invoice, HMRC, simplified invoice, Making Tax Digital
 readingTime: 8
 ---

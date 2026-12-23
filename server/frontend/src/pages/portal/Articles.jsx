@@ -8,30 +8,15 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icons.jsx';
 import { SiteFooter, SiteHeader } from '../../App.jsx';
-import { ARTICLES, articleCategories, categoryBySlug, categoryPath, getArticle, neighbours, relatedArticles, renderArticle, searchArticles } from '../../articles.js';
+import { useEffect, useState } from 'react';
+import { articleBody, articleCategories, categoryBySlug, categoryPath, getArticle, liveArticles, loadArticleBody, neighbours, relatedArticles, renderArticle, searchArticles } from '../../articles.js';
+import { regionForCountry } from '../../regionIndex.js';
+import { Spinner } from '../../components/ui.jsx';
 import { NotFoundPage } from './NotFound.jsx';
 
-/** "20 Nov 2026" (the date in the file, whatever the time zone of the server or the visitor). */
-export const articleDate = (iso) =>
-  iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+import { ArticleCard, articleDate } from './ArticleCard.jsx';
 
-export function ArticleCard({ article, headingLevel = 2 }) {
-  const H = `h${headingLevel}`;
-  return (
-    <article className="article-card" data-testid="article-card">
-      <Link to={categoryPath(article.category)} className="article-card-cat">
-        {article.category}
-      </Link>
-      <H className="article-card-title">
-        <Link to={`/articles/${article.slug}`}>{article.title}</Link>
-      </H>
-      {article.description && <p>{article.description}</p>}
-      <span className="article-meta">
-        <time dateTime={article.updated || article.date}>{articleDate(article.updated || article.date)}</time> · {article.readingTime} min read
-      </span>
-    </article>
-  );
-}
+export { ArticleCard, articleDate };
 
 function Breadcrumbs({ items }) {
   return (
@@ -71,10 +56,11 @@ function TryDocGen() {
 /** Chips: All + one per category (links, so they also work without JavaScript and can be crawled). */
 function CategoryChips({ active }) {
   const cats = articleCategories();
+  const total = liveArticles().length;
   return (
     <nav className="chips" aria-label="Article categories" data-testid="article-categories">
       <Link to="/articles" className={`chip ${active ? '' : 'active'}`} aria-current={active ? undefined : 'page'}>
-        All ({ARTICLES.length})
+        All ({total})
       </Link>
       {cats.map((c) => (
         <Link key={c.slug} to={`/articles/category/${c.slug}`} className={`chip ${active === c.slug ? 'active' : ''}`} aria-current={active === c.slug ? 'page' : undefined}>
@@ -93,7 +79,8 @@ export default function ArticlesIndex() {
   const query = params.get('q') || '';
   const category = catSlug ? categoryBySlug(catSlug) : null;
   if (catSlug && !category) return <NotFoundPage />;
-  const inCategory = category ? ARTICLES.filter((a) => a.category === category.name) : ARTICLES;
+  const all = liveArticles();
+  const inCategory = category ? all.filter((a) => a.category === category.name) : all;
   const found = searchArticles(query, inCategory);
   const onSearch = (v) => setParams(v ? { q: v } : {}, { replace: true });
   return (
@@ -105,8 +92,10 @@ export default function ArticlesIndex() {
           <h1>{category ? `${category.name} articles` : 'Articles & guides for small businesses'}</h1>
           <p className="lp-lead">
             {category
-              ? `Practical ${category.name.toLowerCase()} guides for Indian small businesses, with examples and free templates in DocGen.`
-              : 'Invoices, quotations, GST, business letters and HR documents — clear, practical guides with formats and examples.'}
+              ? category.name === 'Assam & Northeast'
+                ? 'Guides for shops, traders, contractors and service firms in Assam and the Northeast: GST, invoices, e-way bills and the documents you need.'
+                : `Practical ${category.name.toLowerCase()} guides for small businesses in India and abroad, with examples and free templates in DocGen.`
+              : 'Invoices, quotations, GST, VAT, sales tax, business letters and HR documents — clear, practical guides for India, Assam and businesses worldwide.'}
           </p>
           <form className="article-search" role="search" action={category ? `/articles/category/${category.slug}` : '/articles'} method="get" onSubmit={(e) => e.preventDefault()}>
             <label htmlFor="article-q" className="sr-only">
@@ -116,7 +105,7 @@ export default function ArticlesIndex() {
             <input id="article-q" type="search" name="q" value={query} onChange={(e) => onSearch(e.target.value)} placeholder="Search articles — e.g. GST invoice, quotation, offer letter" data-testid="article-search" />
           </form>
         </header>
-        {ARTICLES.length > 0 && <CategoryChips active={category?.slug} />}
+        {all.length > 0 && <CategoryChips active={category?.slug} />}
         {found.length ? (
           <div className="article-grid" data-testid="article-list">
             {found.map((a) => (
@@ -125,7 +114,7 @@ export default function ArticlesIndex() {
           </div>
         ) : (
           <p className="articles-empty muted" data-testid="articles-empty">
-            {ARTICLES.length ? `No articles match “${query}”.` : 'Our first articles are on their way.'} Browse <Link to="/articles">all articles</Link> or ask us in{' '}
+            {all.length ? `No articles match “${query}”.` : 'Our first articles are on their way.'} Browse <Link to="/articles">all articles</Link> or ask us in{' '}
             <Link to="/support">Help &amp; Support</Link>.
           </p>
         )}
@@ -141,8 +130,23 @@ export function ArticlePage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const article = getArticle(slug);
+  // The article's text is its own small file: loaded when the article is opened (at once on the server).
+  const [, setLoaded] = useState(0);
+  const ready = Boolean(article) && articleBody(article.slug) !== undefined;
+  useEffect(() => {
+    if (article && !ready) loadArticleBody(article.slug).then(() => setLoaded((n) => n + 1), () => {});
+  }, [article, ready]);
   if (!article) return <NotFoundPage />;
+  if (!ready) {
+    return (
+      <div className="site">
+        <SiteHeader nav />
+        <Spinner />
+      </div>
+    );
+  }
   const { html, toc } = renderArticle(article);
+  const region = regionForCountry(article.country);
   const related = relatedArticles(article, 4);
   const { newer, older } = neighbours(article);
   // Links inside the article to other pages of the website open without reloading the page.
@@ -187,6 +191,11 @@ export function ArticlePage() {
           {/* eslint-disable-next-line react/no-danger, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
           <div className="article-body" data-testid="article-body" onClick={onBodyClick} dangerouslySetInnerHTML={{ __html: html }} />
           <TryDocGen />
+          {region && (
+            <p className="article-region" data-testid="article-region">
+              Running a business in {region.label}? See <Link to={region.path}>{region.heading}</Link>.
+            </p>
+          )}
           {(older || newer) && (
             <nav className="article-pager" aria-label="More articles">
               {older ? (
@@ -220,4 +229,11 @@ export function ArticlePage() {
       <SiteFooter />
     </div>
   );
+}
+
+/** main.jsx: on an article's address, load its text before the app starts, so the server-rendered page is replaced only once. */
+export function prepareArticle(pathname) {
+  const m = String(pathname || '').match(/^\/articles\/([a-z0-9_-]+)\/?$/i);
+  const article = m ? getArticle(m[1]) : null;
+  return article ? loadArticleBody(article.slug) : Promise.resolve(false);
 }
