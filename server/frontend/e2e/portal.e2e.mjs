@@ -553,7 +553,7 @@ try {
   check((await fetch(`${base}/privacy-policy`, { redirect: 'manual' })).headers.get('location').endsWith('/privacy'), '/privacy-policy (Play Console address) redirects to the Privacy Policy');
   // Free Download page before anything is uploaded: "coming soon", also without JavaScript.
   await nj2.goto(`${base}/free-download`);
-  check((await nj2.getByTestId('free-download-soon').count()) === 1 && (await nj2.locator('h1').innerText()).includes('free for 15 days') && (await nj2.getByTestId('free-download-notify').getAttribute('href')) === '/support',
+  check((await nj2.getByTestId('free-download-soon').count()) === 1 && (await nj2.locator('h1').innerText()).trim() === 'Download DocGen free' && (await nj2.getByTestId('free-download-notify').getAttribute('href')) === '/support',
     '/free-download without a trial upload: "coming soon — leave your email or phone in Help & Support"');
   await noJs2.close();
   // With JavaScript: /articles (search, categories), an article, and the footer link to Free Download.
