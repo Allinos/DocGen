@@ -25,10 +25,22 @@ export const TRIAL_DAYS = 15;
 export const FREE_DOCS_AFTER_TRIAL = 3;
 
 const INCLUDED = [
-  ['zap', `${TRIAL_DAYS} days free`, 'The full desktop software: GST invoices, quotations, delivery challans, receipts, letters and every other document type, with the templates.'],
-  ['monitor', 'Works offline', 'No internet needed to create, print or save documents as PDF. Your business data stays on your computer — never uploaded.'],
+  [
+    'zap',
+    `${TRIAL_DAYS} days free`,
+    'The full desktop software: GST invoices, quotations, delivery challans, receipts, letters and every other document type, with the templates.',
+  ],
+  [
+    'monitor',
+    'Works offline',
+    'No internet needed to create, print or save documents as PDF. Your business data stays on your computer — never uploaded.',
+  ],
   ['lock', 'No payment details', 'Download and install without a card or UPI. Nothing renews automatically.'],
-  ['key', 'Then a license — only if you like it', 'After the trial, buy a license (pay once for the period you choose) and sign in with your account to keep using DocGen.'],
+  [
+    'key',
+    'Then a license — only if you like it',
+    'After the trial, buy a license (pay once for the period you choose) and sign in with your account to keep using DocGen.',
+  ],
 ];
 
 const REQUIREMENTS = [
@@ -59,12 +71,30 @@ const STEPS = {
 };
 
 export const FREE_DOWNLOAD_FAQ = [
-  ['Is the DocGen free trial really free?', `Yes. The trial is free for ${TRIAL_DAYS} days, with no payment details and no automatic renewal. You pay only if you decide to buy a license.`],
-  [`What happens after ${TRIAL_DAYS} days?`, `You can still create ${FREE_DOCS_AFTER_TRIAL} more documents for free (in total — deleting a document does not give it back). After that DocGen asks you to buy a license or sign in with an account that has one. Your documents, customers and products stay on your computer, so you continue right where you left off.`],
-  ['Do I need internet?', 'Only to download and install DocGen (and, after the trial, to activate your license). Creating, printing and saving documents works offline.'],
-  ['Windows says “Windows protected your PC”. Is DocGen safe?', 'This SmartScreen message appears for new installers that have not been downloaded by many people yet. Click More info → Run anyway. Download DocGen only from this website.'],
-  ['Can I use DocGen on my phone?', 'Yes. DocGen for Android is free to start on Google Play. Customers with a license can also use DocGen Mobile on Android and iPhone.'],
-  ['The download is not available yet. How do I get it?', 'Leave your email or phone number in Help & Support and we will send you the link as soon as the free version is ready.'],
+  [
+    'Is the DocGen free trial really free?',
+    `Yes. The trial is free for ${TRIAL_DAYS} days, with no payment details and no automatic renewal. You pay only if you decide to buy a license.`,
+  ],
+  [
+    `What happens after ${TRIAL_DAYS} days?`,
+    `You can still create ${FREE_DOCS_AFTER_TRIAL} more documents for free (in total — deleting a document does not give it back). After that DocGen asks you to buy a license or sign in with an account that has one. Your documents, customers and products stay on your computer, so you continue right where you left off.`,
+  ],
+  [
+    'Do I need internet?',
+    'Only to download and install DocGen (and, after the trial, to activate your license). Creating, printing and saving documents works offline.',
+  ],
+  [
+    'Windows says “Windows protected your PC”. Is DocGen safe?',
+    'This SmartScreen message appears for new installers that have not been downloaded by many people yet. Click More info → Run anyway. Download DocGen only from this website.',
+  ],
+  [
+    'Can I use DocGen on my phone?',
+    'Yes. DocGen for Android is free to start on Google Play. Customers with a license can also use DocGen Mobile on Android and iPhone.',
+  ],
+  [
+    'The download is not available yet. How do I get it?',
+    'Leave your email or phone number in Help & Support and we will send you the link as soon as the free version is ready.',
+  ],
 ];
 
 /** The trial installers from the website data: [{ platform, label, type: 'file'|'link', url, fileName?, size? }]. */
@@ -79,16 +109,54 @@ const savedContact = () => {
   }
 };
 
-/** Name, email and mobile number, then the download starts. */
+/** The visitor's computer (in the browser; the page rendered on the server assumes Windows). */
+const guessOs = () => {
+  if (typeof navigator === 'undefined') return 'windows';
+  const ua = navigator.userAgent || '';
+  if (/Mac OS X|Macintosh/i.test(ua) && !/iPhone|iPad/i.test(ua)) return 'macos';
+  if (/Linux/i.test(ua) && !/Android/i.test(ua)) return 'linux';
+  return 'windows';
+};
+
+const PLATFORM_NOTE = {
+  windows: 'Windows 10 & 11 · 64-bit',
+  macos: 'macOS 10.15 or later · Apple Silicon & Intel',
+  linux: '64-bit · AppImage, .deb, .rpm',
+};
+
+const TRUST = [
+  ['zap', `${TRIAL_DAYS} days, every feature`],
+  ['lock', 'No card or UPI needed'],
+  ['monitor', 'Works offline'],
+  ['shield', 'Your data stays on your PC'],
+];
+
+/** Name, email and mobile number, then the download starts and the installation steps are shown. */
 function DownloadForm({ file, onClose }) {
-  const [form, setForm] = useState(() => ({ name: '', email: '', phone: '', ...savedContact(), website: '' }));
+  const [form, setForm] = useState(() => ({
+    name: '',
+    email: '',
+    phone: '',
+    ...savedContact(),
+    website: '',
+  }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
   const set = (k) => (v) => {
     setForm((f) => ({ ...f, [k]: v }));
     // A corrected field drops its message.
-    setError((err) => (err?.details?.fields?.[k] ? { ...err, details: { ...err.details, fields: { ...err.details.fields, [k]: undefined } } } : err));
+    setError((err) =>
+      err?.details?.fields?.[k]
+        ? {
+            ...err,
+            details: {
+              ...err.details,
+              fields: { ...err.details.fields, [k]: undefined },
+            },
+          }
+        : err,
+    );
   };
   const fieldError = (k) => error?.details?.fields?.[k];
   const submit = async (e) => {
@@ -96,9 +164,20 @@ function DownloadForm({ file, onClose }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await request(null, 'POST', '/api/free-download/lead', { ...form, platform: file.platform, partner: getReferralCode() || '' });
+      const r = await request(null, 'POST', '/api/free-download/lead', {
+        ...form,
+        platform: file.platform,
+        partner: getReferralCode() || '',
+      });
       try {
-        localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: form.name, email: form.email, phone: form.phone }));
+        localStorage.setItem(
+          CONTACT_KEY,
+          JSON.stringify({
+            name: form.name,
+            email: form.email,
+            phone: form.phone,
+          }),
+        );
       } catch {
         /* private browsing: nothing to remember */
       }
@@ -111,46 +190,122 @@ function DownloadForm({ file, onClose }) {
       setBusy(false);
     }
   };
+  const first = form.name.trim().split(/\s+/)[0];
   return (
-    <Modal title={`Download DocGen for ${file.label}`} onClose={onClose}>
+    <Modal title={done ? 'Your download has started' : `Download DocGen for ${file.label}`} onClose={onClose}>
       {done ? (
-        <div data-testid="free-download-started">
-          <p>
-            <strong>Thank you, {form.name.split(' ')[0]}!</strong> Your download is starting.
-          </p>
-          <p className="muted small">
-            Nothing happening?{' '}
-            <a href={done.url} {...(done.type === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} data-testid="free-download-again">
-              Click here to download
+        <div className="dl-done" data-testid="free-download-started">
+          <div className="dl-done-head">
+            <span className="dl-done-icon">
+              <Icon name="check" size={26} strokeWidth={2.6} />
+            </span>
+            <div>
+              <strong>Thank you{first ? `, ${first}` : ''}!</strong>
+              <span className="muted small">
+                {file.fileName ? `${file.fileName} is downloading.` : 'DocGen is downloading.'} We have also noted your email for help.
+              </span>
+            </div>
+          </div>
+          <h4>Next steps</h4>
+          <ol className="dl-steps">
+            {(STEPS[file.platform] || []).map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <div className="dl-done-actions">
+            <a
+              className="btn"
+              href={done.url}
+              {...(done.type === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              data-testid="free-download-again"
+            >
+              <Icon name="download" size={16} /> Download again
             </a>
-            . Then see the installation steps below.
-          </p>
-          <button type="button" className="btn" onClick={onClose}>
-            Close
-          </button>
+            <button type="button" className="btn btn-primary" onClick={onClose}>
+              Done
+            </button>
+          </div>
         </div>
       ) : (
-        <form onSubmit={submit} data-testid="free-download-form" noValidate>
-          <p className="muted small" style={{ marginTop: 0 }}>
-            Tell us where to send help with DocGen. The download starts right after.
-          </p>
+        <form onSubmit={submit} className="dl-form" data-testid="free-download-form" noValidate>
+          <div className="dl-file">
+            <span className="dl-file-icon">
+              <Icon name={PLATFORM_INFO[file.platform]?.icon || 'monitor'} size={22} />
+            </span>
+            <span>
+              <strong>
+                DocGen for {file.label} — {TRIAL_DAYS}-day free trial
+              </strong>
+              <span className="muted small">
+                {[PLATFORM_NOTE[file.platform], file.size ? fileSize(file.size) : null].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+          </div>
+          <p className="muted small dl-why">Tell us who you are so we can help you get started. The download begins right after.</p>
           <Field label="Your name" error={fieldError('name')}>
-            <Input value={form.name} onChange={set('name')} autoComplete="name" required maxLength={120} data-testid="lead-name" />
+            <span className="dl-input">
+              <Icon name="user" size={16} />
+              <Input
+                value={form.name}
+                onChange={set('name')}
+                autoComplete="name"
+                required
+                maxLength={120}
+                placeholder="Ravi Sharma"
+                data-testid="lead-name"
+              />
+            </span>
           </Field>
           <Field label="Email" error={fieldError('email')}>
-            <Input type="email" value={form.email} onChange={set('email')} autoComplete="email" required maxLength={190} data-testid="lead-email" />
+            <span className="dl-input">
+              <Icon name="mail" size={16} />
+              <Input
+                type="email"
+                value={form.email}
+                onChange={set('email')}
+                autoComplete="email"
+                required
+                maxLength={190}
+                placeholder="you@business.com"
+                data-testid="lead-email"
+              />
+            </span>
           </Field>
           <Field label="Mobile number" error={fieldError('phone')}>
-            <Input type="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" required maxLength={30} placeholder="+91 98765 43210" data-testid="lead-phone" />
+            <span className="dl-input">
+              <Icon name="phone" size={16} />
+              <Input
+                type="tel"
+                value={form.phone}
+                onChange={set('phone')}
+                autoComplete="tel"
+                required
+                maxLength={30}
+                placeholder="+91 98765 43210"
+                data-testid="lead-phone"
+              />
+            </span>
           </Field>
           {/* Hidden from people; spam robots fill it in. */}
-          <input type="text" name="website" value={form.website} onChange={(e) => set('website')(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }} />
+          <input
+            type="text"
+            name="website"
+            value={form.website}
+            onChange={(e) => set('website')(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            style={{ position: 'absolute', left: '-9999px' }}
+          />
           {error && !error.details?.fields && <ErrorText error={error} />}
-          <button type="submit" className="btn btn-primary btn-block" disabled={busy} data-testid="lead-submit">
-            <Icon name="download" size={16} /> {busy ? 'Starting…' : 'Download free'}
+          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy} data-testid="lead-submit">
+            <Icon name="download" size={18} /> {busy ? 'Starting your download…' : 'Download free'}
           </button>
-          <p className="muted small" style={{ marginBottom: 0 }}>
-            We use these details to help you with DocGen and to tell you about updates and offers. See our <Link to="/privacy">Privacy Policy</Link>.
+          <p className="dl-privacy">
+            <Icon name="lock" size={13} />
+            <span>
+              No spam. We use these details to help you with DocGen and to send updates and offers — <Link to="/privacy">Privacy Policy</Link>.
+            </span>
           </p>
         </form>
       )}
@@ -162,6 +317,8 @@ export default function FreeDownloadPage() {
   const { data } = useLoad(() => clientApi.get('/site'), [], bootSite());
   const files = trialFiles(data);
   const [chosen, setChosen] = useState(null);
+  const [os, setOs] = useState('windows');
+  useEffect(() => setOs(guessOs()), []);
   const [params] = useSearchParams();
   // An old direct download address (or a shared one) arrives as ?platform=windows: open its form.
   const wanted = params.get('platform');
@@ -172,63 +329,114 @@ export default function FreeDownloadPage() {
   const product = data?.products?.[0];
   const from = product?.prices?.length ? Math.min(...product.prices.map((p) => p.price)) : null;
   const androidUrl = data?.site?.androidAppUrl || PLAY_STORE_URL;
+  const main = files.find((f) => f.platform === os) || files[0];
+  const others = files.filter((f) => f !== main);
   return (
     <div className="site">
       <SiteHeader nav />
       <main data-testid="free-download-page">
-        <section className="lp-section free-hero">
-          <span className="lp-eyebrow">Free Download</span>
-          <h1>Download DocGen free for {TRIAL_DAYS} days</h1>
-          <p className="lp-lead">
-            Invoice, quotation and business document software for Windows, macOS and Linux. Try every feature for {TRIAL_DAYS} days — offline, without payment
-            details.
-          </p>
-          {files.length ? (
-            <div className="download-grid free-files" data-testid="free-download-list">
-              {files.map((f) => {
-                const info = PLATFORM_INFO[f.platform];
-                return (
-                  <section key={f.platform} className="card download-tile" data-testid={`free-tile-${f.platform}`}>
-                    <span className="download-tile-icon">
-                      <Icon name={info?.icon || 'monitor'} size={24} />
+        <section className="lp-section free-hero dl-hero">
+          <div className="dl-hero-text">
+            <span className="lp-eyebrow">Free Download</span>
+            <h1>Download DocGen free for {TRIAL_DAYS} days</h1>
+            <p className="lp-lead">
+              GST invoices, quotations, delivery challans and every business document — on your computer, offline. Try every feature for {TRIAL_DAYS}{' '}
+              days, without payment details.
+            </p>
+            {main ? (
+              <div className="dl-cta" data-testid="free-download-list">
+                <div data-testid={`free-tile-${main.platform}`}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-lg dl-main"
+                    onClick={() => setChosen(main)}
+                    data-testid={`free-download-${main.platform}`}
+                  >
+                    <Icon name="download" size={20} />
+                    <span>
+                      Download for {main.label}
+                      <small>{[PLATFORM_NOTE[main.platform], main.size ? fileSize(main.size) : null].filter(Boolean).join(' · ')}</small>
                     </span>
-                    <div className="download-tile-body">
-                      <h2>DocGen for {f.label}</h2>
-                      <p className="muted small">{info?.text}</p>
-                      {f.fileName && (
-                        <p className="muted small mono">
-                          {f.fileName}
-                          {f.size ? ` · ${fileSize(f.size)}` : ''}
-                        </p>
-                      )}
-                    </div>
-                    <button type="button" className="btn btn-primary" onClick={() => setChosen(f)} data-testid={`free-download-${f.platform}`}>
-                      <Icon name="download" size={16} /> Free Download
-                    </button>
-                  </section>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="card free-soon" data-testid="free-download-soon">
-              <Icon name="clock" size={22} />
-              <div>
-                <h2>The free version is coming soon</h2>
-                <p>
-                  We are preparing the {TRIAL_DAYS}-day trial download. Leave your email or phone number in{' '}
-                  <Link to="/support">Help &amp; Support</Link> (topic “Installing DocGen”) and we will send you the link as soon as it is ready.
-                </p>
-                <div className="hero-cta">
-                  <Link className="btn btn-primary" to="/support" data-testid="free-download-notify">
-                    Notify me — Help &amp; Support
-                  </Link>
-                  <a className="btn" href="/#pricing">
-                    {from !== null ? `Buy a license — from ${money(from, product.currency)}` : 'See pricing'}
-                  </a>
+                  </button>
+                  {main.fileName && <p className="dl-file-name">{main.fileName}</p>}
+                </div>
+                {others.length > 0 && (
+                  <p className="dl-others small">
+                    Also for{' '}
+                    {others.map((f, i) => (
+                      <span key={f.platform}>
+                        {i > 0 ? (i === others.length - 1 ? ' and ' : ', ') : ''}
+                        <button type="button" className="link-button" onClick={() => setChosen(f)} data-testid={`free-download-${f.platform}`}>
+                          {f.label}
+                        </button>
+                      </span>
+                    ))}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="card free-soon" data-testid="free-download-soon">
+                <Icon name="clock" size={22} />
+                <div>
+                  <h2>The free version is coming soon</h2>
+                  <p>
+                    We are preparing the {TRIAL_DAYS}-day trial download. Leave your email or phone number in{' '}
+                    <Link to="/support">Help &amp; Support</Link> (topic “Installing DocGen”) and we will send you the link as soon as it is ready.
+                  </p>
+                  <div className="hero-cta">
+                    <Link className="btn btn-primary" to="/support" data-testid="free-download-notify">
+                      Notify me — Help &amp; Support
+                    </Link>
+                    <a className="btn" href="/#pricing">
+                      {from !== null ? `Buy a license — from ${money(from, product.currency)}` : 'See pricing'}
+                    </a>
+                  </div>
                 </div>
               </div>
+            )}
+            <ul className="dl-trust">
+              {TRUST.map(([icon, text]) => (
+                <li key={text}>
+                  <Icon name={icon} size={16} />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <figure className="dl-shot">
+            <div className="dl-shot-bar">
+              <span />
+              <span />
+              <span />
             </div>
-          )}
+            <img src="/screenshots/dashboard.png" width="1280" height="820" alt="DocGen on a computer: the dashboard with every document type" />
+          </figure>
+        </section>
+
+        <section className="lp-section tight dl-how">
+          <ol className="dl-how-steps">
+            <li>
+              <b>1</b>
+              <span>
+                <strong>Download</strong>
+                <span className="muted small">Enter your name, email and mobile number — no payment.</span>
+              </span>
+            </li>
+            <li>
+              <b>2</b>
+              <span>
+                <strong>Install</strong>
+                <span className="muted small">Open the file and follow the installer. It takes a minute.</span>
+              </span>
+            </li>
+            <li>
+              <b>3</b>
+              <span>
+                <strong>Make your first invoice</strong>
+                <span className="muted small">Add your business details and logo, then create any document.</span>
+              </span>
+            </li>
+          </ol>
         </section>
 
         <div className="lp-band">
@@ -278,7 +486,9 @@ export default function FreeDownloadPage() {
             <div className="install-grid">
               <section className="card install-card">
                 <h3>DocGen for Android — free to start</h3>
-                <p className="muted small">The Google Play app: bills, payments, a customer ledger and reminders, with a free account. Android 7 or newer.</p>
+                <p className="muted small">
+                  The Google Play app: bills, payments, a customer ledger and reminders, with a free account. Android 7 or newer.
+                </p>
                 <a className="btn btn-primary" href={androidUrl} target="_blank" rel="noopener noreferrer" data-testid="free-android">
                   <Icon name="phone" size={16} /> Get it on Google Play
                 </a>

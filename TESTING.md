@@ -1,5 +1,12 @@
 # DocGen — test results
 
+Free download sign-ups saved in Firebase (Firestore) and the new /free-download page, **23 December 2026**: server
+`npm test` **109 / 109** (against a stand-in for Google's sign-in and Firestore: the service-account token is signed
+and checked, sign-ups made before Firebase was set up copied with Sync now, a new sign-up copied by itself, Firebase
+down → the download still works and the sign-up waits, copied once Firebase is back; spam never copied),
+`test:portal` **284 / 284** (the new page on a computer and a phone, the form, the next steps after it, "Firebase is
+not set up" in the admin list).
+
 Free download form, DocGen Mobile only for license holders on the website, desktop connection fix, **23 December
 2026**: server `npm test` **108 / 108** (the form — name, email and mobile number checked, one row per email with a
 count, the partner code, the spam trap, a link only for its platform, a forged link back to the form; the admin list,

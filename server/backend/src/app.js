@@ -26,6 +26,7 @@ import { DEFAULT_PATHS, loadRenderer, robotsTxt, sitemapXml, withHead } from './
 import { PLATFORMS, freeTrialDownloads, installerPath, isEntitled, isPlatform } from './services/downloads.js';
 import { verifyPurposeToken } from './lib/security.js';
 import { downloadToken, leadSchema, recordLead, validDownloadToken } from './services/downloadLeads.js';
+import { syncDownloadLeads } from './services/firebase.js';
 
 /**
  * @param {object} [options]
@@ -158,6 +159,7 @@ export function createApp(knex, { logger = console, vite = null } = {}) {
     if (!file) throw new ApiError(404, 'NOT_FOUND', 'The free download is not available yet.');
     if (body.website) return res.status(201).json({ url: '/free-download' }); // a spam robot: nothing is kept
     const lead = await recordLead(knex, { ...body, ip: clientIp(req) });
+    syncDownloadLeads(knex); // copy to Firebase in the background: the download does not wait for it
     const url = file.type === 'file' ? `${file.url}?t=${encodeURIComponent(downloadToken(lead, body.platform))}` : file.url;
     res.status(201).json({ url, type: file.type });
   });

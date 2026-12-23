@@ -410,6 +410,22 @@ filled in from last time on the same browser. Sign-ups are kept in `download_lea
 downloads are counted, the partner code from a partner link is kept) and listed in **Admin → Downloads → Free
 download sign-ups**, with search and *Download CSV*. Mention this use of contact details in your Privacy Policy.
 
+**Firebase (Firestore)**: with `FIREBASE_SERVICE_ACCOUNT` set, every sign-up is also saved in Firestore as
+`free_downloads/<email>` (name, email, phone, platform, partnerCode, downloads, firstDownloadAt, lastDownloadAt,
+source). Only the server writes, through Google's REST API with the service account — browsers never talk to
+Firestore, so the Firestore rules keep denying clients (`android-app/firestore.rules`). The copy happens in the
+background: the download never waits for Firebase. If Firebase is down or the key is wrong, the sign-up stays on the
+server and is copied with the next sign-up or **Sync now** in the admin list, which also shows a *Saved / Waiting*
+column and the last error. Set up:
+
+1. Firebase console → your project (DocGen for Android uses `docgen-9f00b`) → **Build → Firestore Database** → create
+   the database if it isn't there yet.
+2. **Project settings → Service accounts → Generate new private key** → a `.json` file. Keep it secret.
+3. On the server, either put the file next to `.env` and set `FIREBASE_SERVICE_ACCOUNT_FILE=firebase-service-account.json`,
+   or set `FIREBASE_SERVICE_ACCOUNT=` to its contents in base64 (`base64 -w0 key.json`). Optional:
+   `FIREBASE_DOWNLOADS_COLLECTION` (default `free_downloads`). Restart, open Admin → Downloads → *Sync now* to copy
+   the sign-ups made before.
+
 - **Same features as the desktop app.** The mobile build imports the desktop app's own code from
   `document-generator/src` (see `mobile/vite.config.js`): all 20 document types, the 4 templates and renderer
   (Professional, Standard, Modern, Simple), the GST/decimal engine, numbering formats, amount in words,

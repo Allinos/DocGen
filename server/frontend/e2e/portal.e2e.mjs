@@ -1054,6 +1054,11 @@ try {
     await v.goto(`${base}/free-download`);
     await v.getByTestId('free-tile-windows').waitFor();
     check((await v.getByTestId('free-download-soon').count()) === 0 && (await v.getByTestId('free-tile-windows').textContent()).includes('DocGen_Trial_15-days_x64-setup.exe'), 'the trial appears on /free-download at once');
+    await v.screenshot({ path: path.join(shots, '11b1-free-download-page.png'), fullPage: true });
+    await v.setViewportSize({ width: 390, height: 844 });
+    check(await v.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'free download page fits a phone screen');
+    await v.screenshot({ path: path.join(shots, '11b1-free-download-phone.png') });
+    await v.setViewportSize({ width: 1280, height: 860 });
     // Free Download asks for name, email and mobile number first.
     await v.getByTestId('free-download-windows').click();
     await v.getByTestId('free-download-form').waitFor();
@@ -1071,6 +1076,8 @@ try {
     const [trialDl] = await Promise.all([v.waitForEvent('download'), v.getByTestId('lead-submit').click()]);
     check(trialDl.suggestedFilename() === 'DocGen_Trial_15-days_x64-setup.exe', 'after the form the free trial downloads (no account, no payment)');
     await v.getByTestId('free-download-started').waitFor();
+    check((await v.getByTestId('free-download-started').textContent()).includes('Run anyway'), 'after the form: the Windows installation steps');
+    await v.screenshot({ path: path.join(shots, '11b2-free-download-done.png') });
     // An old direct link opens the form instead of the file.
     const direct = await fetch(`${base}/api/free-download/windows`, { redirect: 'manual' });
     check(direct.status === 302 && direct.headers.get('location') === '/free-download?platform=windows', 'an old direct download link opens the form');
@@ -1085,6 +1092,7 @@ try {
   await page.reload();
   await page.getByTestId('leads-table').waitFor();
   const leadsRow = await page.getByTestId('leads-table').locator('tbody tr').first().textContent();
+  check((await page.getByTestId('leads-firebase').textContent()).includes('Firebase is not set up'), 'sign-ups: Firebase not set up yet — kept on the server only, says how to add it');
   check(leadsRow.includes('Kiran Patel') && leadsRow.includes('kiran@patel-traders.test') && leadsRow.includes('+91 98200 11223') && leadsRow.includes('windows'),
     'Admin → Downloads → Free download sign-ups: name, email, mobile number and platform');
   const [leadsCsv] = await Promise.all([page.waitForEvent('download'), page.getByTestId('leads-csv').click()]);

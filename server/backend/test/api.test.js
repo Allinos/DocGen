@@ -494,6 +494,84 @@ describe('free trial download (/free-download)', () => {
     assert.match(text, /Asha Verma,asha@example.com,'\+91 98765 43210,windows/);
   });
 
+  test('sign-ups are copied to Firebase (Firestore) once a service account is set, and again after Firebase was down', async () => {
+    const { config } = await import('../src/config.js');
+    const http = await import('node:http');
+    // A stand-in for Google: the OAuth token endpoint and Firestore's REST API.
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const docs = new Map();
+    let firestoreDown = false;
+    const google = http.createServer(async (req, res) => {
+      let raw = '';
+      for await (const chunk of req) raw += chunk;
+      const reply = (status, body) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+      if (req.url === '/token') {
+        const assertion = new URLSearchParams(raw).get('assertion') || '';
+        const [h, c, sig] = assertion.split('.');
+        const ok = crypto.verify('RSA-SHA256', Buffer.from(`${h}.${c}`), publicKey, Buffer.from(sig || '', 'base64url'));
+        const claims = JSON.parse(Buffer.from(c || 'e30', 'base64url').toString());
+        return ok && claims.scope === 'https://www.googleapis.com/auth/datastore' && claims.iss === 'docgen@docgen-test.iam.gserviceaccount.com'
+          ? reply(200, { access_token: 'ya29.test', expires_in: 3600 })
+          : reply(400, { error: 'invalid_grant' });
+      }
+      if (req.headers.authorization !== 'Bearer ya29.test') return reply(401, { error: { status: 'UNAUTHENTICATED' } });
+      if (firestoreDown) return reply(503, { error: { status: 'UNAVAILABLE' } });
+      const m = decodeURIComponent(req.url).match(/^\/v1\/projects\/docgen-test\/databases\/\(default\)\/documents\/free_downloads\/(.+)$/);
+      if (req.method !== 'PATCH' || !m) return reply(404, { error: { status: 'NOT_FOUND' } });
+      docs.set(m[1], JSON.parse(raw).fields);
+      return reply(200, {});
+    });
+    await new Promise((r) => google.listen(0, '127.0.0.1', r));
+    const g = `http://127.0.0.1:${google.address().port}`;
+    const saved = { ...config.firebase };
+    try {
+      let list = (await api('GET', '/api/admin/download-leads', { token: t })).body;
+      assert.equal(list.firebase.configured, false, 'no service account yet');
+      assert.ok(list.rows.every((l) => !l.inFirebase));
+
+      config.firebase.serviceAccount = Buffer.from(JSON.stringify({
+        type: 'service_account', project_id: 'docgen-test', client_email: 'docgen@docgen-test.iam.gserviceaccount.com',
+        private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: `${g}/token`,
+      })).toString('base64');
+      config.firebase.firestoreBase = `${g}/v1`;
+
+      // The sign-ups made before Firebase was set up are copied with "Sync now".
+      assert.equal((await api('POST', '/api/admin/download-leads/sync')).status, 401);
+      const sync = (await api('POST', '/api/admin/download-leads/sync', { token: t })).body;
+      assert.equal(sync.pending, 0);
+      assert.equal(sync.firebase.projectId, 'docgen-test');
+      const ravi = docs.get('ravi@example.com');
+      assert.deepEqual([ravi.name.stringValue, ravi.phone.stringValue, ravi.platform.stringValue, ravi.downloads.integerValue, ravi.partnerCode.stringValue, ravi.source.stringValue],
+        ['Ravi Kumar', '9876543210', 'windows', '2', 'RAVI4821', 'website']);
+      assert.ok(docs.has('asha@example.com'));
+      assert.ok(!docs.has('bot@spam.test'), 'spam is never kept, so never copied');
+
+      // A new sign-up goes to Firebase by itself, in the background.
+      await api('POST', '/api/free-download/lead', { body: { name: 'Sunita Rao', email: 'sunita@example.com', phone: '9000012345', platform: 'windows' } });
+      for (let i = 0; i < 50 && !docs.has('sunita@example.com'); i++) await new Promise((r) => setTimeout(r, 40));
+      assert.equal(docs.get('sunita@example.com')?.name.stringValue, 'Sunita Rao');
+
+      // Firebase down: the download still works; the sign-up waits and is copied later.
+      firestoreDown = true;
+      const lead = await api('POST', '/api/free-download/lead', { body: { name: 'Imran Shaikh', email: 'imran@example.com', phone: '9000054321', platform: 'windows' } });
+      assert.equal((await fetch(`${base}${lead.body.url}`)).status, 200);
+      const down = (await api('POST', '/api/admin/download-leads/sync', { token: t })).body;
+      assert.equal(down.pending, 1);
+      assert.match(down.firebase.lastError, /503/);
+      list = (await api('GET', '/api/admin/download-leads', { token: t })).body;
+      assert.equal(list.rows.find((l) => l.email === 'imran@example.com').inFirebase, false);
+      firestoreDown = false;
+      const again = (await api('POST', '/api/admin/download-leads/sync', { token: t })).body;
+      assert.deepEqual([again.pending, again.firebase.lastError], [0, '']);
+      assert.ok(docs.has('imran@example.com'));
+      list = (await api('GET', '/api/admin/download-leads', { token: t })).body;
+      assert.ok(list.rows.every((l) => l.inFirebase));
+    } finally {
+      Object.assign(config.firebase, saved);
+      google.close();
+    }
+  });
+
   test('unknown platforms and path tricks get 404', async () => {
     for (const p of ['android', '__proto__', 'constructor', '..', '..%2Fwindows', '%2E%2E%2F%2E%2E%2Fdocgen.sqlite', 'windows%2F..%2F..%2Fwindows']) {
       const res = await fetch(`${base}/api/free-download/${p}`);

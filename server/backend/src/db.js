@@ -20,6 +20,7 @@ import * as webTrialCountryPrices from './migrations/009_web_trial_and_country_p
 import * as handoffsReminders from './migrations/010_purchase_handoffs_and_reminders.js';
 import * as handoffContact from './migrations/011_handoff_contact.js';
 import * as downloadLeads from './migrations/012_download_leads.js';
+import * as downloadLeadsFirebase from './migrations/013_download_leads_firebase.js';
 
 /** Ordered migrations. Append new ones; never edit an applied migration. */
 const MIGRATIONS = {
@@ -32,6 +33,7 @@ const MIGRATIONS = {
   '010_purchase_handoffs_and_reminders': handoffsReminders,
   '011_handoff_contact': handoffContact,
   '012_download_leads': downloadLeads,
+  '013_download_leads_firebase': downloadLeadsFirebase,
 };
 
 class InlineMigrationSource {

@@ -2,6 +2,7 @@
 
 import crypto from 'node:crypto';
 import { leadsCsv, publicLead } from '../services/downloadLeads.js';
+import { firebaseStatus, syncDownloadLeads } from '../services/firebase.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
@@ -351,7 +352,13 @@ export function adminRoutes(knex) {
     const result = await paginate(knex, 'download_leads', q, (qb) => {
       if (q.q) whereContains(qb, ['name', 'email', 'phone', 'partner_code'], q.q);
     }, { orderBy: [['last_download_at', 'desc'], ['id', 'desc']] });
-    res.json({ ...result, rows: result.rows.map(publicLead) });
+    res.json({ ...result, rows: result.rows.map(publicLead), firebase: firebaseStatus() });
+  });
+  // Copy sign-ups that are not in Firebase yet (after setting FIREBASE_SERVICE_ACCOUNT, or after Firebase was down).
+  r.post('/download-leads/sync', ownerOnly, async (_req, res) => {
+    const result = await syncDownloadLeads(knex);
+    const pending = await knex('download_leads').where((q) => q.whereNull('firebase_synced_at').orWhereRaw('firebase_synced_at < last_download_at')).count({ n: '*' });
+    res.json({ ...result, pending: Number(pending[0].n), firebase: firebaseStatus() });
   });
   r.get('/download-leads.csv', auth, async (_req, res) => {
     const rows = await knex('download_leads').orderBy('last_download_at', 'desc');

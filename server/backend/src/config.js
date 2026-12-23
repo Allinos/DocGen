@@ -20,6 +20,11 @@
  *   META_CAPI_TOKEN         Meta Conversions API access token (Events Manager → Settings). Secret: server only.
  *                           With it, every paid order is also sent to Meta from the server as a Purchase event.
  *   META_TEST_EVENT_CODE    optional: Events Manager → Test events code, to check server events before going live
+ *   FIREBASE_SERVICE_ACCOUNT  Firebase service account key (the JSON from Firebase console → Project settings →
+ *                           Service accounts → Generate new private key), as the JSON text or base64 of it.
+ *                           Secret: server only. With it, free download sign-ups are also saved in Firestore.
+ *   FIREBASE_SERVICE_ACCOUNT_FILE  the same as a path to the .json file (instead of FIREBASE_SERVICE_ACCOUNT)
+ *   FIREBASE_DOWNLOADS_COLLECTION  Firestore collection for the sign-ups (default free_downloads)
  *   TRUST_PROXY             'true' when running behind Nginx/Caddy/a load balancer
  *   DATA_DIR                folder for keys, uploads and the SQLite file (default server/data)
  *   PORTAL_DEV              'true' to serve the frontend live from frontend/src with Vite (set by npm run dev)
@@ -88,6 +93,13 @@ export const config = {
     keySecret: env.RAZORPAY_KEY_SECRET || '',
     webhookSecret: env.RAZORPAY_WEBHOOK_SECRET || '',
     apiBase: (env.RAZORPAY_API_BASE || 'https://api.razorpay.com').replace(/\/$/, ''),
+  },
+  /** Firebase (Firestore) for the free download sign-ups — services/firebase.js. */
+  firebase: {
+    serviceAccount: env.FIREBASE_SERVICE_ACCOUNT || '',
+    serviceAccountFile: env.FIREBASE_SERVICE_ACCOUNT_FILE ? path.resolve(serverRoot, env.FIREBASE_SERVICE_ACCOUNT_FILE) : '',
+    collection: (env.FIREBASE_DOWNLOADS_COLLECTION || 'free_downloads').trim(),
+    firestoreBase: (env.FIRESTORE_API_BASE || 'https://firestore.googleapis.com/v1').replace(/\/$/, ''),
   },
   smtpUrl: env.SMTP_URL || '',
   /** Alternative to SMTP_URL without URL encoding: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS. */

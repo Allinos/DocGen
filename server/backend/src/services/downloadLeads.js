@@ -60,6 +60,7 @@ export const publicLead = (l) => ({
   downloads: l.downloads,
   createdAt: l.created_at,
   lastDownloadAt: l.last_download_at,
+  inFirebase: !!l.firebase_synced_at && l.firebase_synced_at >= l.last_download_at,
 });
 
 const csvCell = (v) => {

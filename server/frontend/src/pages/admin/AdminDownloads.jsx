@@ -401,7 +401,23 @@ function DownloadLeads() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [error, setError] = useState(null);
-  const { data, loading } = useLoad(() => adminApi.get(`/download-leads?page=${page}&q=${encodeURIComponent(q)}`), [page, q]);
+  const { data, loading, reload } = useLoad(() => adminApi.get(`/download-leads?page=${page}&q=${encodeURIComponent(q)}`), [page, q]);
+  const [syncing, setSyncing] = useState(false);
+  const toast = useToast();
+  const fb = data?.firebase;
+  const syncNow = async () => {
+    setSyncing(true);
+    setError(null);
+    try {
+      const r = await adminApi.post('/download-leads/sync');
+      toast(r.pending ? `${r.synced} copied to Firebase, ${r.pending} still waiting` : `Firebase is up to date${r.synced ? ` (${r.synced} copied)` : ''}`, r.pending ? 'bad' : 'good');
+      reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setSyncing(false);
+    }
+  };
   return (
     <section className="card download-admin" data-testid="admin-download-leads">
       <div className="download-admin-head">
@@ -420,6 +436,28 @@ function DownloadLeads() {
       <p className="muted small" style={{ margin: 0 }}>
         Visitors give their name, email and mobile number before the free download starts. One line per email; Downloads counts repeat downloads.
       </p>
+      {fb && (
+        <div className={`firebase-line ${fb.configured ? (fb.lastError ? 'tone-bad-text' : '') : 'muted'}`} data-testid="leads-firebase">
+          <span>
+            {fb.configured ? (
+              <>
+                <strong>Firebase:</strong> saved in Firestore, project <code>{fb.projectId}</code>, collection <code>{fb.collection}</code>
+                {fb.lastError ? ` — last copy failed: ${fb.lastError}` : ''}
+              </>
+            ) : (
+              <>
+                <strong>Firebase is not set up.</strong> Sign-ups are kept here only. To save them in Firebase too, set FIREBASE_SERVICE_ACCOUNT on the
+                server (see the server README).
+              </>
+            )}
+          </span>
+          {fb.configured && (
+            <button type="button" className="btn btn-sm" onClick={syncNow} disabled={syncing} data-testid="leads-sync">
+              {syncing ? 'Copying…' : 'Sync now'}
+            </button>
+          )}
+        </div>
+      )}
       <Input value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search name, email or mobile" data-testid="leads-search" />
       <ErrorText error={error} />
       {loading && !data ? (
@@ -437,6 +475,7 @@ function DownloadLeads() {
                 <th>Platform</th>
                 <th className="right">Downloads</th>
                 <th>Last download</th>
+                {fb?.configured && <th>Firebase</th>}
               </tr>
             </thead>
             <tbody>
@@ -455,6 +494,7 @@ function DownloadLeads() {
                   <td>{l.platform}</td>
                   <td className="right">{l.downloads}</td>
                   <td className="nowrap">{dateTime(l.lastDownloadAt)}</td>
+                  {fb?.configured && <td>{l.inFirebase ? <span className="badge tone-good">Saved</span> : <span className="badge tone-warn">Waiting</span>}</td>}
                 </tr>
               ))}
             </tbody>
