@@ -395,8 +395,36 @@ Timestamps are stored as ISO-8601 UTC text, so the server's MySQL time zone does
 
 [`mobile/`](mobile/) is a React app, built to `mobile/dist` and served at `/app/`. It is a Progressive Web App:
 Android (Chrome: menu ⋮ → *Install and create shortcut* → *Install*), iPhone uses *Share → Add to Home
-Screen*; `/mobile` explains it with screenshots, a QR code, the install button and a 4-step Android guide
-with pictures (`/mobile#android`, images in `frontend/public/install/`).
+Screen*. The website offers it only to customers with a license: `/mobile` shows visitors DocGen for Android
+(Google Play) and *Sign in to install DocGen Mobile*; signed in with a license, the same address is the installation
+page (screenshots, a QR code, the install button and a 4-step Android guide with pictures, `/mobile#android`, images
+in `frontend/public/install/`). The home page and `/free-download` no longer advertise it.
+
+### Free download sign-ups
+
+*Free Download* on `/free-download` first asks for **name, email and mobile number** (`POST /api/free-download/lead`,
+its own rate limit of 20 per 15 minutes per address, a hidden spam-trap field). The answer is a personal download
+link valid for 6 hours (`/api/free-download/<platform>?t=…`); without it the old address
+`/api/free-download/windows` redirects to `/free-download?platform=windows`, which opens the form. The form is
+filled in from last time on the same browser. Sign-ups are kept in `download_leads` (one row per email; repeat
+downloads are counted, the partner code from a partner link is kept) and listed in **Admin → Downloads → Free
+download sign-ups**, with search and *Download CSV*. Mention this use of contact details in your Privacy Policy.
+
+**Firebase (Firestore)**: with `FIREBASE_SERVICE_ACCOUNT` set, every sign-up is also saved in Firestore as
+`free_downloads/<email>` (name, email, phone, platform, partnerCode, downloads, firstDownloadAt, lastDownloadAt,
+source). Only the server writes, through Google's REST API with the service account — browsers never talk to
+Firestore, so the Firestore rules keep denying clients (`android-app/firestore.rules`). The copy happens in the
+background: the download never waits for Firebase. If Firebase is down or the key is wrong, the sign-up stays on the
+server and is copied with the next sign-up or **Sync now** in the admin list, which also shows a *Saved / Waiting*
+column and the last error. Set up:
+
+1. Firebase console → your project (DocGen for Android uses `docgen-9f00b`) → **Build → Firestore Database** → create
+   the database if it isn't there yet.
+2. **Project settings → Service accounts → Generate new private key** → a `.json` file. Keep it secret.
+3. On the server, either put the file next to `.env` and set `FIREBASE_SERVICE_ACCOUNT_FILE=firebase-service-account.json`,
+   or set `FIREBASE_SERVICE_ACCOUNT=` to its contents in base64 (`base64 -w0 key.json`). Optional:
+   `FIREBASE_DOWNLOADS_COLLECTION` (default `free_downloads`). Restart, open Admin → Downloads → *Sync now* to copy
+   the sign-ups made before.
 
 - **Same features as the desktop app.** The mobile build imports the desktop app's own code from
   `document-generator/src` (see `mobile/vite.config.js`): all 20 document types, the 4 templates and renderer

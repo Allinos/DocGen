@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { adminApi, dateTime, proxyMessage, session } from '../../api.js';
-import { Check, ErrorText, Input, Spinner, useDialog, useLoad, useToast } from '../../components/ui.jsx';
+import { Check, Empty, ErrorText, Input, Pagination, Spinner, useDialog, useLoad, useToast } from '../../components/ui.jsx';
 
 const size = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const MSIX = ['.msix', '.msixbundle'];
@@ -28,8 +28,11 @@ function MsixLine({ msix, store = false }) {
 }
 
 /** The Store package, fetched with the admin session and saved by the browser. */
-async function downloadStorePackage(fileName) {
-  const res = await fetch('/api/admin/downloads/microsoft-store/file', { headers: { Authorization: `Bearer ${session.get('admin')}` } });
+const downloadStorePackage = (fileName) => saveAdminFile('/api/admin/downloads/microsoft-store/file', fileName);
+
+/** A file only admins may get: fetched with the admin session and saved by the browser. */
+async function saveAdminFile(path, fileName) {
+  const res = await fetch(path, { headers: { Authorization: `Bearer ${session.get('admin')}` } });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error?.message || proxyMessage(res.status));
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
@@ -259,6 +262,7 @@ export default function AdminDownloads() {
             );
           })}
         </section>
+        <DownloadLeads />
         <StorePackage
           pkg={data.storePackage}
           busy={busy}
@@ -284,11 +288,8 @@ export default function AdminDownloads() {
             <span className={`badge ${settings.mobile.enabled ? 'tone-good' : 'tone-muted'}`}>{settings.mobile.enabled ? 'Available' : 'Hidden'}</span>
           </div>
           <p className="muted small" style={{ margin: 0 }}>
-            The installable web app for Android and iPhone. Customers get a “Get the mobile app” button that opens the{' '}
-            <a href="/mobile" target="_blank" rel="noreferrer">
-              installation page
-            </a>
-            ; the website shows a “DocGen on Mobile” section. How many phones a license may use is set per product (Products &amp; pricing) and per
+            The installable web app for Android and iPhone, for customers with a license only. Signed-in customers get a “Get the mobile app”
+            button that opens the installation page (/mobile); visitors see only DocGen for Android on Google Play there. How many phones a license may use is set per product (Products &amp; pricing) and per
             license (Licenses).
           </p>
         </section>
@@ -387,9 +388,119 @@ function StorePackage({ pkg, busy, onUpload, onRemove, onError }) {
       )}
       {m?.test && (
         <p className="small tone-bad-text" style={{ margin: 0 }}>
-          Built without the Partner Center identity. In Partner Center open the app → Product management → Product identity, copy the values into GitHub →
-          Settings → Secrets and variables → Actions → Variables (MSIX_IDENTITY_NAME, MSIX_PUBLISHER), run the DocGen build again and upload the new .msix.
+          Built without the Partner Center identity, so Partner Center refuses it. Run the DocGen build again (it now uses DocGen's identity from
+          Partner Center → Product management → Product identity) and upload the new DocGen_&lt;version&gt;_x64.msix.
         </p>
+      )}
+    </section>
+  );
+}
+
+/** Who downloaded the free trial: the name, email and mobile number given on /free-download. */
+function DownloadLeads() {
+  const [page, setPage] = useState(1);
+  const [q, setQ] = useState('');
+  const [error, setError] = useState(null);
+  const { data, loading, reload } = useLoad(() => adminApi.get(`/download-leads?page=${page}&q=${encodeURIComponent(q)}`), [page, q]);
+  const [syncing, setSyncing] = useState(false);
+  const toast = useToast();
+  const fb = data?.firebase;
+  const syncNow = async () => {
+    setSyncing(true);
+    setError(null);
+    try {
+      const r = await adminApi.post('/download-leads/sync');
+      toast(r.pending ? `${r.synced} copied to Firebase, ${r.pending} still waiting` : `Firebase is up to date${r.synced ? ` (${r.synced} copied)` : ''}`, r.pending ? 'bad' : 'good');
+      reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setSyncing(false);
+    }
+  };
+  return (
+    <section className="card download-admin" data-testid="admin-download-leads">
+      <div className="download-admin-head">
+        <h3>Free download sign-ups</h3>
+        <span className="badge tone-muted">{data ? `${data.total} ${data.total === 1 ? 'person' : 'people'}` : '…'}</span>
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={!data?.total}
+          onClick={() => saveAdminFile('/api/admin/download-leads.csv', `docgen-free-downloads-${new Date().toISOString().slice(0, 10)}.csv`).catch(setError)}
+          data-testid="leads-csv"
+        >
+          Download CSV
+        </button>
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>
+        Visitors give their name, email and mobile number before the free download starts. One line per email; Downloads counts repeat downloads.
+      </p>
+      {fb && (
+        <div className={`firebase-line ${fb.configured ? (fb.lastError ? 'tone-bad-text' : '') : 'muted'}`} data-testid="leads-firebase">
+          <span>
+            {fb.configured ? (
+              <>
+                <strong>Firebase:</strong> saved in Firestore, project <code>{fb.projectId}</code>, collection <code>{fb.collection}</code>
+                {fb.lastError ? ` — last copy failed: ${fb.lastError}` : ''}
+              </>
+            ) : (
+              <>
+                <strong>Firebase is not set up.</strong> Sign-ups are kept here only. To save them in Firebase too, set FIREBASE_SERVICE_ACCOUNT on the
+                server (see the server README).
+              </>
+            )}
+          </span>
+          {fb.configured && (
+            <button type="button" className="btn btn-sm" onClick={syncNow} disabled={syncing} data-testid="leads-sync">
+              {syncing ? 'Copying…' : 'Sync now'}
+            </button>
+          )}
+        </div>
+      )}
+      <Input value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search name, email or mobile" data-testid="leads-search" />
+      <ErrorText error={error} />
+      {loading && !data ? (
+        <Spinner />
+      ) : !data?.rows.length ? (
+        <Empty>{q ? 'No sign-ups match.' : 'No free downloads yet.'}</Empty>
+      ) : (
+        <div className="table-card">
+          <table className="table compact" data-testid="leads-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Mobile</th>
+                <th>Platform</th>
+                <th className="right">Downloads</th>
+                <th>Last download</th>
+                {fb?.configured && <th>Firebase</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map((l) => (
+                <tr key={l.id}>
+                  <td>
+                    {l.name}
+                    {l.partnerCode ? <span className="muted small"> · partner {l.partnerCode}</span> : null}
+                  </td>
+                  <td>
+                    <a href={`mailto:${l.email}`}>{l.email}</a>
+                  </td>
+                  <td className="nowrap">
+                    <a href={`tel:${l.phone.replace(/[^\d+]/g, '')}`}>{l.phone}</a>
+                  </td>
+                  <td>{l.platform}</td>
+                  <td className="right">{l.downloads}</td>
+                  <td className="nowrap">{dateTime(l.lastDownloadAt)}</td>
+                  {fb?.configured && <td>{l.inFirebase ? <span className="badge tone-good">Saved</span> : <span className="badge tone-warn">Waiting</span>}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Pagination page={data.page} pages={data.pages} total={data.total} onPage={setPage} />
+        </div>
       )}
     </section>
   );

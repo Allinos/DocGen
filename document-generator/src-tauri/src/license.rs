@@ -440,7 +440,21 @@ pub async fn license_purchase_link(app: tauri::AppHandle) -> AppResult<Value> {
         body.insert("token".into(), Value::String(token));
     }
     body.insert("source".into(), Value::String("desktop".into()));
-    let response = blocking(move || remote::call("POST", "/api/app/purchase-link", Some(Value::Object(body)))).await.map_err(friendly)?;
+    let response = match blocking(move || remote::call("POST", "/api/app/purchase-link", Some(Value::Object(body)))).await {
+        Ok(response) => response,
+        // This computer can't reach the server (antivirus, proxy, firewall …), but the browser often can: open the
+        // website's checkout there. After paying, "Login Using Your Account" (or the emailed key) activates DocGen.
+        Err(e) if error_code(&e) == "NETWORK" => {
+            let settings = remote::settings();
+            let base = [settings.website_url, settings.portal_url].into_iter().find(|u| !u.is_empty() && remote::is_https(u));
+            let Some(base) = base else { return Err(friendly(e)) };
+            let url = format!("{base}/buy?source=desktop");
+            let opened = app.opener().open_url(url.clone(), None::<&str>).map_err(|e| log_error("open-url", &e.to_string())).is_ok();
+            let reason = friendly(e).message;
+            return Ok(json!({ "url": url, "opened": opened, "fallback": true, "reason": reason }));
+        }
+        Err(e) => return Err(friendly(e)),
+    };
     let url = response["url"].as_str().unwrap_or("").to_string();
     let handoff = response["handoff"].as_str().unwrap_or("").to_string();
     // Only the payment page of our own server is opened.

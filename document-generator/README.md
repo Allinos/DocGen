@@ -143,6 +143,11 @@ all business data stays in one local file. A product of [Reyven Technologies](ht
   During the first 30 days a thin green line in the sidebar shows the days remaining. After that,
   a popup asks for an account login or a license (`AB12-CD34-EF56`). Licenses are Ed25519-signed
   and bound to the computer.
+- **Connection to the DocGen server**: secure connections trust the built-in certificate list *and* the computer's own
+  store (Windows certificate store, macOS keychain), like a browser — so antivirus "HTTPS scanning", company proxies
+  and inspecting networks work. Errors say what went wrong (no internet / no answer in time / secure connection
+  blocked). If the server still can't be reached, **Buy DocGen** opens the website's checkout in the browser instead;
+  after paying, *Login Using Your Account* activates DocGen.
 - **Help & Support**: YouTube tutorials (from the server), built-in guides, FAQ, contact buttons.
 - **Remote configuration** (optional server): announcements/ads (sandboxed), help videos,
   check interval — checked monthly by default, resumed automatically after being offline.
@@ -348,17 +353,19 @@ Keep it with the other installers in the DocGen admin panel: **Admin → Downloa
 only; it shows the package identity and version, flags a TEST package, and its Download button gives the file back
 for Partner Center). The customer and free-trial Windows slots take a `.msix` only when it is signed.
 
-One-time setup:
+The package identity is DocGen's own from Partner Center (DocGen Desktop → **Product management → Product
+identity**) and is built into `msix/make-msix.ps1`:
 
-1. Partner Center: the existing EXE/MSI submission holds the name *DocGen Desktop*. Delete that name there, then
-   create a new **MSIX** app and reserve *DocGen Desktop* for it (as the certification report says).
-2. In the new app: **Product management → Product identity**. Copy into GitHub → Settings → Secrets and variables →
-   Actions → **Variables**:
-   - `MSIX_IDENTITY_NAME` ← *Package/Identity/Name*
-   - `MSIX_PUBLISHER` ← *Package/Identity/Publisher* (starts with `CN=`)
-   - `MSIX_PUBLISHER_DISPLAY_NAME` ← *Package/Properties/PublisherDisplayName* (default: Reyven Technologies)
-   - `MSIX_DISPLAY_NAME` ← the reserved app name, if not *DocGen Desktop*
-3. Run the build again. Without the first two variables the build makes `…-TEST.msix`, which the Store refuses.
+- *Package/Identity/Name* `ReyvenTechnologies.DocGenDesktop`
+- *Package/Identity/Publisher* `CN=337986BF-B0EA-4405-A8CE-8CC645800A81` (package family name
+  `ReyvenTechnologies.DocGenDesktop_s50n8vzaa1zdg`)
+- *PublisherDisplayName* Reyven Technologies, app name *DocGen Desktop*
+
+Partner Center refuses a package whose identity differs ("Invalid package identity name / family name / publisher
+name"). For another Partner Center app, set the repository variables `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER`,
+`MSIX_PUBLISHER_DISPLAY_NAME` and `MSIX_DISPLAY_NAME` (GitHub → Settings → Secrets and variables → Actions →
+Variables); they override the built-in values. Old builds made without the identity are named `…-TEST.msix` and
+can't be uploaded.
 
 Notes: the version is the app's version with `.0` added (`3.8.7.0`); raise the app version for every Store upload.
 The Store installs and updates the app. Windows keeps the files the Store version creates in AppData in the app's own

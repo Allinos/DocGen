@@ -23,7 +23,7 @@ export function UiProvider({ children }) {
   const push = useCallback((type, message) => {
     const id = Math.random().toString(36).slice(2);
     setToasts((t) => [...t.slice(-3), { id, type, message }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), type === 'error' ? 6000 : 3200);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), type === 'error' || String(message).length > 120 ? 9000 : 3200);
   }, []);
 
   const toast = useRef({

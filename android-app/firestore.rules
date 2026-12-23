@@ -14,6 +14,8 @@ service cloud.firestore {
         && request.resource.data.plan in ['free', 'paid'];
       allow delete: if false;
     }
+    // free_downloads/{email}: the website's free download sign-ups, written only by the DocGen server with a service
+    // account (server/backend/src/services/firebase.js); no app or browser may read or write them.
     match /{document=**} {
       allow read, write: if false;
     }

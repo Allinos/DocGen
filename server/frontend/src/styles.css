@@ -6151,6 +6151,291 @@ a.stat:hover {
   overflow-wrap: anywhere;
 }
 
+/* ---------------------------------------------------------------- /free-download (hero, form, next steps) */
+.dl-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 48px;
+  align-items: center;
+}
+.dl-hero .lp-lead {
+  max-width: 540px;
+}
+.dl-cta {
+  margin-top: 26px;
+}
+.dl-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 26px;
+  font-size: 18px;
+  text-align: left;
+  box-shadow: 0 10px 24px -10px rgba(34, 76, 200, 0.55);
+}
+.dl-main > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.dl-main small {
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.dl-file-name {
+  margin: 8px 0 0 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dl-others {
+  margin: 10px 0 0 2px;
+  color: var(--muted);
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dl-trust {
+  list-style: none;
+  padding: 0;
+  margin: 26px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 10px 26px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.dl-trust li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dl-trust svg {
+  color: #16a34a;
+  flex: none;
+}
+.dl-shot {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #fff;
+  box-shadow: 0 30px 60px -30px rgba(15, 23, 42, 0.35), 0 8px 20px -12px rgba(15, 23, 42, 0.2);
+  transform: perspective(1400px) rotateY(-4deg);
+}
+.dl-shot-bar {
+  display: flex;
+  gap: 6px;
+  padding: 9px 12px;
+  background: #f1f3f8;
+  border-bottom: 1px solid var(--border);
+}
+.dl-shot-bar span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d5dae4;
+}
+.dl-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dl-how {
+  padding-top: 0;
+}
+.dl-how-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.dl-how-steps li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.dl-how-steps b,
+.dl-steps li::marker {
+  color: var(--accent);
+}
+.dl-how-steps b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  font-size: 15px;
+}
+.dl-how-steps li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* The form */
+.dl-form .field {
+  margin-bottom: 12px;
+}
+.dl-file {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+}
+.dl-file > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dl-file-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--accent);
+}
+.dl-why {
+  margin: 14px 0 12px;
+}
+.dl-input {
+  position: relative;
+  display: block;
+}
+.dl-input > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.dl-input .input {
+  padding-left: 38px;
+}
+.dl-form .btn-block {
+  margin-top: 6px;
+}
+.dl-privacy {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.dl-privacy svg {
+  flex: none;
+  position: relative;
+  top: 2px;
+}
+
+/* After the form */
+.dl-done-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.dl-done-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dl-done-head strong {
+  font-size: 17px;
+}
+.dl-done-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+}
+.dl-done h4 {
+  margin: 20px 0 8px;
+  font-size: 14px;
+}
+.dl-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.dl-steps li::marker {
+  font-weight: 700;
+}
+.dl-done-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .dl-hero {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .dl-shot {
+    transform: none;
+  }
+  .dl-how-steps {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .dl-main {
+    width: 100%;
+    justify-content: center;
+  }
+  .dl-trust {
+    grid-template-columns: 1fr;
+  }
+  .dl-done-actions .btn {
+    flex: 1;
+  }
+}
+.firebase-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-soft, #f6f8fc);
+}
+.firebase-line code {
+  font-size: 12px;
+}
+
 /* Article written for one country: a link to that country's page below the DocGen box. */
 .article-region {
   margin: -8px 0 24px;

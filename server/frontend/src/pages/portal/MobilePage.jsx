@@ -1,15 +1,20 @@
 /**
- * DocGen Mobile installation page (/mobile): what the mobile app is, screenshots, Install button
- * and short instructions. The app itself is the installable web app (PWA) at /app/.
+ * /mobile — DocGen on your phone.
+ *  - Everyone: DocGen for Android on Google Play (free to start).
+ *  - Signed in with a license: the DocGen Mobile installation page (the installable web app at /app/, which is for
+ *    customers with a license only) — Install button, QR code and the Android / iPhone guide.
+ * The web app is not offered publicly any more: the page rendered on the server is the public version.
  */
 
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { clientApi } from '../../api.js';
+import { useLoad } from '../../components/ui.jsx';
 import QRCode from 'qrcode';
 import Icon from '../../components/Icons.jsx';
-import { SiteFooter, SiteHeader } from '../../App.jsx';
+import { SiteFooter, SiteHeader, useAuth } from '../../App.jsx';
 import { useSite } from './InfoPages.jsx';
-import { AndroidAppBanner } from './AndroidApp.jsx';
+import { AndroidAppBanner, AndroidAppSection } from './AndroidApp.jsx';
 
 const APP_PATH = '/app/';
 // On the server (the page's HTML is rendered there too) there is no browser: a computer on a secure address is assumed.
@@ -37,6 +42,52 @@ const FEATURES = [
 ];
 
 export default function MobilePage() {
+  const me = useAuth()?.client?.user;
+  // Only a signed-in customer whose license includes DocGen Mobile gets the installation page.
+  const { data: downloads } = useLoad(() => (me ? clientApi.get('/downloads') : Promise.resolve(null)), [me?.id]);
+  if (downloads?.entitled) return <MobileInstall />;
+  return <MobilePublic signedIn={!!me} />;
+}
+
+/** The public page: the Google Play app, and DocGen Mobile only as part of a license (sign in to install it). */
+function MobilePublic({ signedIn }) {
+  const { data: siteData } = useSite();
+  return (
+    <div className="site">
+      <SiteHeader nav />
+      <main data-testid="mobile-page-public">
+        <section className="lp-section" style={{ paddingBottom: 0 }}>
+          <h1>DocGen on your phone</h1>
+          <p className="lp-lead">Make bills, record payments and send reminders from your Android phone with DocGen for Android on Google Play.</p>
+        </section>
+        <AndroidAppSection url={siteData?.site?.androidAppUrl || ''} />
+        <section className="lp-section narrow">
+          <div className="card" data-testid="mobile-licensed-note">
+            <h2 style={{ marginTop: 0 }}>DocGen Mobile — for customers with a license</h2>
+            <p className="muted">
+              Have a DocGen license? DocGen Mobile, the web app for Android and iPhone with all document types and templates, is included with it.{' '}
+              {signedIn ? 'Your account has no active license yet.' : 'Sign in to install it.'}
+            </p>
+            <div className="hero-cta">
+              {!signedIn && (
+                <Link className="btn btn-primary" to="/login?next=/mobile" data-testid="mobile-sign-in">
+                  Sign in to install DocGen Mobile
+                </Link>
+              )}
+              <Link className={`btn ${signedIn ? 'btn-primary' : ''}`} to="/buy" data-testid="mobile-buy">
+                Buy a license
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+/** The installation page of DocGen Mobile (signed-in customers with a license). */
+function MobileInstall() {
   const [qr, setQr] = useState('');
   const appUrl = `${inBrowser ? window.location.origin : ''}${APP_PATH}`;
   useEffect(() => {

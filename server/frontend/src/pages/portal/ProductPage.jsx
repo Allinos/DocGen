@@ -35,7 +35,7 @@ const FAQ = [
   ],
   [
     'Can I use DocGen on my phone?',
-    'Yes. The same license works on your computer and on your phone. DocGen Mobile installs from the browser in a few seconds — see the step-by-step guide on the mobile page.',
+    'Yes. The same license works on your computer and on your phone. With a license, sign in on the website and install DocGen Mobile on your phone from the Mobile app page.',
   ],
   [
     'Is there a free Android app?',
@@ -565,31 +565,6 @@ export default function ProductPage() {
         </div>
 
         <AndroidAppSection url={site.androidAppUrl} />
-
-        {data.mobileAvailable && (
-          <section className="lp-section mobile-promo" id="mobile" data-testid="mobile-section">
-            <div>
-              <span className="lp-eyebrow">DocGen Mobile</span>
-              <h2 className="lp-title">Your billing, in your pocket</h2>
-              <p className="lp-lead">
-                All document types and the same templates as on your computer, on Android and iPhone — even without internet. Installs from the browser in
-                seconds; one license covers your computer and up to {product?.maxMobileDevices || 2} phones.
-              </p>
-              <div className="hero-cta" style={{ marginTop: 18 }}>
-                <Link className="btn btn-primary btn-lg" to="/mobile" data-testid="get-mobile">
-                  <Icon name="phone" size={18} /> Get the mobile app
-                </Link>
-                <Link className="btn btn-lg" to="/mobile#android">
-                  Android install guide
-                </Link>
-              </div>
-            </div>
-            <div className="phone-shots">
-              <img src="/screenshots/mobile-dashboard.png" alt="DocGen Mobile dashboard" width="780" height="1688" loading="lazy" decoding="async" />
-              <img src="/screenshots/mobile-invoice.png" alt="Invoice on DocGen Mobile" width="780" height="1688" loading="lazy" decoding="async" />
-            </div>
-          </section>
-        )}
 
         {site.showComparison && (
           <div className="lp-band">

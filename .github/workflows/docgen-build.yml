@@ -9,8 +9,8 @@
 # Where to get the installers:
 #   GitHub → repository → Releases → "DocGen latest build" →
 #   Windows: DocGen_<version>_x64-setup.exe     macOS: DocGen_<version>_universal.dmg
-#   Microsoft Store: DocGen_<version>_x64.msix (upload it in Partner Center; the Store signs it — see
-#   document-generator/msix/make-msix.ps1 for the MSIX_* repository variables it needs)
+#   Microsoft Store: DocGen_<version>_x64.msix (upload it in Partner Center; the Store signs it — the
+#   package identity is in document-generator/msix/make-msix.ps1)
 #
 # Runs automatically when anything in document-generator/ changes, or manually with
 # Actions → "DocGen build" → "Run workflow". Pushing a tag like docgen-v1.1.0 publishes
@@ -126,8 +126,8 @@ jobs:
         run: npx tauri build --bundles nsis,msi
 
       # The Microsoft Store refuses unsigned EXE/MSI installers (policy 10.2.9); an MSIX package is signed by the
-      # Store itself. Needs the MSIX_* repository variables (Partner Center → Product identity); without them a
-      # …-TEST.msix is made so the packaging is still checked.
+      # Store itself. DocGen's Partner Center identity is built into make-msix.ps1; the MSIX_* repository variables,
+      # if set, override it.
       - name: Build the Microsoft Store package (MSIX)
         working-directory: document-generator
         shell: pwsh
@@ -235,7 +235,7 @@ jobs:
             echo "**Windows:** download \`$(cd out && ls *-setup.exe)\` and double-click it."
             echo
             if ls out/*.msix >/dev/null 2>&1; then
-              echo "**Microsoft Store:** upload \`$(cd out && ls *.msix)\` in Partner Center (the Store signs it).$(ls out/*-TEST.msix >/dev/null 2>&1 && echo ' This one is a TEST package: set the MSIX_* repository variables first.')"
+              echo "**Microsoft Store:** upload \`$(cd out && ls *.msix)\` in Partner Center (the Store signs it)."
               echo
             fi
             if ls out/*.dmg >/dev/null 2>&1; then

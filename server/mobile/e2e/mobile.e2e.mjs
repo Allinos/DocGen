@@ -99,8 +99,16 @@ try {
 
   console.log('Installation page');
   const a = await phone();
+  // The website offers DocGen Mobile only to signed-in customers with a license: a visitor sees the Google Play app.
   await a.page.goto(`${base}/mobile`);
+  await a.page.getByTestId('mobile-page-public').waitFor();
+  check(!(await a.page.getByTestId('install-mobile').count()), 'visitor: no web app install on the website (customers with a license only)');
+  await a.page.getByTestId('mobile-sign-in').click();
+  await a.page.getByLabel('Email').fill('priya@example.com');
+  await a.page.getByLabel('Password').fill('priya-pass-123');
+  await a.page.getByRole('button', { name: /sign in|log in|login/i }).click();
   await a.page.getByTestId('mobile-page').waitFor();
+  check(a.page.url().endsWith('/mobile'), 'signed in with a license: back on the installation page');
   check((await a.page.getByTestId('install-mobile').textContent()).includes('Install DocGen Mobile'), 'installation page with the Install button (on a phone)');
   check((await a.page.locator('.install-steps').textContent()).includes('Add to Home screen'), 'Android and iPhone installation steps');
   await a.page.getByTestId('install-mobile').click();

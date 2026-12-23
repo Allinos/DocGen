@@ -2,27 +2,23 @@
 # Run from document-generator/ after `npx tauri build` on Windows (the GitHub Windows build does it):
 #   pwsh msix/make-msix.ps1 -OutDir ../out
 #
-# The package identity must match Partner Center exactly (the app → Product management → Product identity).
-# Set these repository variables (GitHub → Settings → Secrets and variables → Actions → Variables):
-#   MSIX_IDENTITY_NAME            Package/Identity/Name                 e.g. 12345ReyvenTechnologies.DocGenDesktop
-#   MSIX_PUBLISHER                Package/Identity/Publisher            e.g. CN=1A2B3C4D-…
-#   MSIX_PUBLISHER_DISPLAY_NAME   Package/Properties/PublisherDisplayName  (default: Reyven Technologies)
-#   MSIX_DISPLAY_NAME             the app name reserved in Partner Center  (default: DocGen Desktop)
-# Without the first two the package is still made (to check it builds), named …-TEST.msix: the Store refuses it.
+# The package identity must match Partner Center exactly (DocGen Desktop → Product management → Product identity).
+# DocGen's own values are built in below; Partner Center checks them on upload:
+#   Package/Identity/Name                     ReyvenTechnologies.DocGenDesktop
+#   Package/Identity/Publisher                CN=337986BF-B0EA-4405-A8CE-8CC645800A81
+#   Package family name (made by Windows)     ReyvenTechnologies.DocGenDesktop_s50n8vzaa1zdg
+#   Package/Properties/PublisherDisplayName   Reyven Technologies
+#   DisplayName (the name reserved in Partner Center)  DocGen Desktop
+# Repository variables override them, for another Partner Center app (GitHub → Settings → Secrets and variables →
+# Actions → Variables): MSIX_IDENTITY_NAME, MSIX_PUBLISHER, MSIX_PUBLISHER_DISPLAY_NAME, MSIX_DISPLAY_NAME.
 param([string]$OutDir = '../out')
 $ErrorActionPreference = 'Stop'
 
 $conf = Get-Content 'src-tauri/tauri.conf.json' -Raw | ConvertFrom-Json
 # MSIX versions have four parts; the Store needs the last one to be 0.
 $version = "$($conf.version).0"
-$identity = $env:MSIX_IDENTITY_NAME
-$publisher = $env:MSIX_PUBLISHER
-$ready = [bool]$identity -and [bool]$publisher
-if (-not $ready) {
-  Write-Host '::warning::MSIX_IDENTITY_NAME / MSIX_PUBLISHER are not set: building a TEST package the Store will refuse. Copy them from Partner Center (Product identity) into the repository variables.'
-  $identity = 'ReyvenTechnologies.DocGenDesktop.Test'
-  $publisher = 'CN=00000000-0000-0000-0000-000000000000'
-}
+$identity = if ($env:MSIX_IDENTITY_NAME) { $env:MSIX_IDENTITY_NAME } else { 'ReyvenTechnologies.DocGenDesktop' }
+$publisher = if ($env:MSIX_PUBLISHER) { $env:MSIX_PUBLISHER } else { 'CN=337986BF-B0EA-4405-A8CE-8CC645800A81' }
 $displayName = if ($env:MSIX_DISPLAY_NAME) { $env:MSIX_DISPLAY_NAME } else { 'DocGen Desktop' }
 $publisherName = if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $env:MSIX_PUBLISHER_DISPLAY_NAME } else { 'Reyven Technologies' }
 
@@ -49,8 +45,7 @@ $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\ma
 if (-not $makeappx) { throw 'makeappx.exe not found: install the Windows 10/11 SDK.' }
 
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-$name = if ($ready) { "DocGen_$($conf.version)_x64.msix" } else { "DocGen_$($conf.version)_x64-TEST.msix" }
-$package = Join-Path $OutDir $name
+$package = Join-Path $OutDir "DocGen_$($conf.version)_x64.msix"
 # makeappx also checks the manifest against the MSIX schema: a mistake stops the build here.
 & $makeappx.FullName pack /d $layout /p $package /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed ($LASTEXITCODE)" }

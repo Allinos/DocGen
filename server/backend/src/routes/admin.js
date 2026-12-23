@@ -1,6 +1,8 @@
 /** Admin API: clients, licenses & activation codes, plans, payments, ads, app configuration, audit log. */
 
 import crypto from 'node:crypto';
+import { leadsCsv, publicLead } from '../services/downloadLeads.js';
+import { firebaseStatus, syncDownloadLeads } from '../services/firebase.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
@@ -342,6 +344,26 @@ export function adminRoutes(knex) {
     const list = [...rows.values()].map((r) => ({ ...r, conversion: r.signups ? Math.round((r.customers / r.signups) * 1000) / 10 : 0 }));
     list.sort((a, b) => b.revenue - a.revenue || b.signups - a.signups);
     res.json({ days, rows: list });
+  });
+
+  // -------------------------------------------- free download sign-ups (name, email, mobile from /free-download)
+  r.get('/download-leads', auth, async (req, res) => {
+    const q = parse(pageQuery, req.query);
+    const result = await paginate(knex, 'download_leads', q, (qb) => {
+      if (q.q) whereContains(qb, ['name', 'email', 'phone', 'partner_code'], q.q);
+    }, { orderBy: [['last_download_at', 'desc'], ['id', 'desc']] });
+    res.json({ ...result, rows: result.rows.map(publicLead), firebase: firebaseStatus() });
+  });
+  // Copy sign-ups that are not in Firebase yet (after setting FIREBASE_SERVICE_ACCOUNT, or after Firebase was down).
+  r.post('/download-leads/sync', ownerOnly, async (_req, res) => {
+    const result = await syncDownloadLeads(knex);
+    const pending = await knex('download_leads').where((q) => q.whereNull('firebase_synced_at').orWhereRaw('firebase_synced_at < last_download_at')).count({ n: '*' });
+    res.json({ ...result, pending: Number(pending[0].n), firebase: firebaseStatus() });
+  });
+  r.get('/download-leads.csv', auth, async (_req, res) => {
+    const rows = await knex('download_leads').orderBy('last_download_at', 'desc');
+    res.set('Content-Disposition', `attachment; filename="docgen-free-downloads-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.type('text/csv; charset=utf-8').send(leadsCsv(rows));
   });
 
   // -------------------------------------------------------------- clients

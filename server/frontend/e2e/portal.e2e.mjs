@@ -204,9 +204,8 @@ try {
   check(/^\/buy\?product=1&price=\d+$/.test(await page.getByTestId('buy-365').getAttribute('href')), 'pricing card buttons open the checkout with that plan');
   check((await page.locator('a[href*="offer"]').count()) === 0, 'the ad offer page (/offer) is not linked from the website');
   check((await page.content()).includes('info.reyven@gmail.com'), 'contact email info.reyven@gmail.com');
-  await page.getByTestId('mobile-section').scrollIntoViewIfNeeded();
-  check((await page.getByTestId('mobile-section').locator('img').count()) === 2, 'landing page: "DocGen on Mobile" section with screenshots');
-  check((await page.getByTestId('get-mobile').getAttribute('href')) === '/mobile', 'landing page: "Get the mobile app" opens the installation page');
+  check(!(await page.getByTestId('mobile-section').count()) && !(await page.getByTestId('get-mobile').count()),
+    'landing page: no DocGen Mobile (web app) install offer — the web app is for customers with a license');
   {
     const android = page.getByTestId('android-section');
     const text = (await android.textContent()).replace(/\s+/g, ' ');
@@ -410,7 +409,24 @@ try {
   await shot('04f-phone-services');
   await page.setViewportSize({ width: 1280, height: 860 });
 
-  // Mobile installation page.
+  // Mobile page for a visitor: only the Google Play app; DocGen Mobile (the web app) needs a license and a sign-in.
+  {
+    const visitor = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    const v = await visitor.newPage();
+    await v.goto(`${base}/mobile`);
+    await v.getByTestId('mobile-page-public').waitFor();
+    check(!(await v.getByTestId('install-mobile').count()) && !(await v.getByTestId('install-qr').count()) && !(await v.getByTestId('android-guide').count())
+      && (await v.getByTestId('android-get').first().getAttribute('href')).includes('id=in.reynrel.docgen')
+      && (await v.getByTestId('mobile-sign-in').getAttribute('href')) === '/login?next=/mobile',
+      'mobile page for a visitor: Google Play app only, no web app install — "Sign in to install DocGen Mobile" for license holders');
+    await v.goto(`${base}/free-download`);
+    await v.getByTestId('free-download-page').waitFor();
+    check(!(await v.getByTestId('free-mobile').count()) && (await v.getByTestId('free-android').count()) === 1, 'free download page: Google Play app, no free web app');
+    await v.screenshot({ path: path.join(shots, '04g2-mobile-public.png'), fullPage: true });
+    await visitor.close();
+  }
+
+  // Mobile installation page (signed in with a license).
   await page.goto(`${base}/mobile`);
   await page.getByTestId('mobile-page').waitFor();
   check((await page.getByTestId('install-mobile').getAttribute('href')) === '/app/?install=1' && (await page.getByTestId('install-qr').count()) === 1,
@@ -470,7 +486,7 @@ try {
   const PAGES_NOJS = [
     ['/', ['Pricing', 'FAQ', '₹1,250'], 'GST Billing & Invoice Software'],
     ['/buy', ['1 year', '₹1,250'], 'DocGen Pricing'],
-    ['/mobile', ['DocGen in your pocket'], 'DocGen Mobile'],
+    ['/mobile', ['DocGen on your phone', 'Google Play'], 'GST Billing App for Android'],
     ['/support', ['Help'], 'Help & Support'],
     ['/contact', ['We are happy to help'], 'Contact Us'],
     ['/terms', ['Terms & Conditions', 'Last updated'], 'Terms & Conditions'],
@@ -567,7 +583,7 @@ try {
   await rd.getByTestId('footer-free-download').click();
   await rd.getByTestId('free-download-page').waitFor();
   check(rd.url().endsWith('/free-download') && (await rd.getByTestId('free-download-soon').count()) === 1 && (await rd.getByTestId('free-android').getAttribute('href')).includes('in.reynrel.docgen'),
-    'footer "Free Download" opens /free-download: coming soon, with the Android app and DocGen Mobile');
+    'footer "Free Download" opens /free-download: coming soon, with the Android app');
   await rd.goto(base);
   await rd.getByTestId('insights').waitFor();
   check((await rd.getByTestId('insight-card').count()) === 3, 'home page: an "Insights" band with the 3 latest articles');
@@ -902,8 +918,8 @@ try {
   {
     const mobileTab = await context.newPage();
     await mobileTab.goto(`${base}/mobile`);
-    await mobileTab.getByTestId('android-banner').getByTestId('android-get').waitFor();
-    check(true, 'mobile page: the banner links to Google Play too');
+    await mobileTab.getByTestId('android-get').first().waitFor();
+    check(true, 'mobile page: links to Google Play too');
     await mobileTab.close();
   }
   check((await page2.getByTestId('headline').textContent()) === 'Invoices your customers trust', 'website headline changed by the admin');
@@ -1042,12 +1058,51 @@ try {
     await v.goto(`${base}/free-download`);
     await v.getByTestId('free-tile-windows').waitFor();
     check((await v.getByTestId('free-download-soon').count()) === 0 && (await v.getByTestId('free-tile-windows').textContent()).includes('DocGen_Trial_15-days_x64-setup.exe'), 'the trial appears on /free-download at once');
-    const [trialDl] = await Promise.all([v.waitForEvent('download'), v.getByTestId('free-download-windows').click()]);
-    check(trialDl.suggestedFilename() === 'DocGen_Trial_15-days_x64-setup.exe', 'anyone can download the free trial (no sign-in)');
+    await v.screenshot({ path: path.join(shots, '11b1-free-download-page.png'), fullPage: true });
+    await v.setViewportSize({ width: 390, height: 844 });
+    check(await v.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'free download page fits a phone screen');
+    await v.screenshot({ path: path.join(shots, '11b1-free-download-phone.png') });
+    await v.setViewportSize({ width: 1280, height: 860 });
+    // Free Download asks for name, email and mobile number first.
+    await v.getByTestId('free-download-windows').click();
+    await v.getByTestId('free-download-form').waitFor();
+    await v.getByTestId('lead-submit').click();
+    await v.locator('.field-error').first().waitFor();
+    check((await v.locator('.field-error').count()) === 3, 'free download: name, email and mobile number are required');
+    await v.getByTestId('lead-name').fill('Kiran Patel');
+    await v.getByTestId('lead-email').fill('kiran@patel-traders.test');
+    await v.getByTestId('lead-phone').fill('12');
+    await v.getByTestId('lead-submit').click();
+    await v.getByText('please enter a valid mobile number').waitFor();
+    check(true, 'free download: a wrong mobile number is refused');
+    await v.getByTestId('lead-phone').fill('+91 98200 11223');
+    await v.screenshot({ path: path.join(shots, '11b2-free-download-form.png') });
+    const [trialDl] = await Promise.all([v.waitForEvent('download'), v.getByTestId('lead-submit').click()]);
+    check(trialDl.suggestedFilename() === 'DocGen_Trial_15-days_x64-setup.exe', 'after the form the free trial downloads (no account, no payment)');
+    await v.getByTestId('free-download-started').waitFor();
+    check((await v.getByTestId('free-download-started').textContent()).includes('Run anyway'), 'after the form: the Windows installation steps');
+    await v.screenshot({ path: path.join(shots, '11b2-free-download-done.png') });
+    // An old direct link opens the form instead of the file.
+    const direct = await fetch(`${base}/api/free-download/windows`, { redirect: 'manual' });
+    check(direct.status === 302 && direct.headers.get('location') === '/free-download?platform=windows', 'an old direct download link opens the form');
+    await v.goto(`${base}/free-download?platform=windows`);
+    await v.getByTestId('free-download-form').waitFor();
+    check((await v.getByTestId('lead-email').inputValue()) === 'kiran@patel-traders.test', 'the form opens by itself from an old link, filled in from last time');
     check((await fetch(`${base}/api/free-download/macos`)).status === 404 && (await (await fetch(`${base}/api/free-download`)).json()).files.map((f) => f.platform).join() === 'windows',
       'only the trial is public: the licensed macOS installer is not offered on /free-download');
     await visitor.close();
   }
+  // The admin sees who downloaded.
+  await page.reload();
+  await page.getByTestId('leads-table').waitFor();
+  const leadsRow = await page.getByTestId('leads-table').locator('tbody tr').first().textContent();
+  check((await page.getByTestId('leads-firebase').textContent()).includes('Firebase is not set up'), 'sign-ups: Firebase not set up yet — kept on the server only, says how to add it');
+  check(leadsRow.includes('Kiran Patel') && leadsRow.includes('kiran@patel-traders.test') && leadsRow.includes('+91 98200 11223') && leadsRow.includes('windows'),
+    'Admin → Downloads → Free download sign-ups: name, email, mobile number and platform');
+  const [leadsCsv] = await Promise.all([page.waitForEvent('download'), page.getByTestId('leads-csv').click()]);
+  check(/docgen-free-downloads-\d{4}-\d{2}-\d{2}\.csv/.test(leadsCsv.suggestedFilename()) && fs.readFileSync(await leadsCsv.path(), 'utf8').includes('Kiran Patel,kiran@patel-traders.test'),
+    'the sign-ups download as a CSV file');
+  await page.getByTestId('admin-download-leads').screenshot({ path: path.join(shots, '11b3-download-leads.png') });
 
   // Microsoft Store package (MSIX): kept for Partner Center, admins only; the identity is read from the package.
   {

@@ -9,7 +9,7 @@ import compression from 'compression';
 import cors from 'cors';
 import multer from 'multer';
 import { config } from './config.js';
-import { ApiError, clientIp, errorHandler } from './lib/http.js';
+import { ApiError, clientIp, errorHandler, parse } from './lib/http.js';
 import { limits, requireAdmin } from './lib/auth.js';
 import { appRoutes } from './routes/app.js';
 import { portalRoutes, markPaid } from './routes/portal.js';
@@ -25,6 +25,8 @@ import { partnerAdminRoutes, partnerPortalRoutes } from './routes/partners.js';
 import { DEFAULT_PATHS, loadRenderer, robotsTxt, sitemapXml, withHead } from './services/ssr.js';
 import { PLATFORMS, freeTrialDownloads, installerPath, isEntitled, isPlatform } from './services/downloads.js';
 import { verifyPurposeToken } from './lib/security.js';
+import { downloadToken, leadSchema, recordLead, validDownloadToken } from './services/downloadLeads.js';
+import { syncDownloadLeads } from './services/firebase.js';
 
 /**
  * @param {object} [options]
@@ -150,10 +152,23 @@ export function createApp(knex, { logger = console, vite = null } = {}) {
   app.get('/api/free-download', async (_req, res) => {
     res.set('Cache-Control', 'no-cache').json({ files: await freeTrialDownloads(knex) });
   });
+  // Name, email and mobile number first (the /free-download form): returns the personal download link.
+  app.post('/api/free-download/lead', limits.download, async (req, res) => {
+    const body = parse(leadSchema, req.body);
+    const file = (await freeTrialDownloads(knex)).find((f) => f.platform === body.platform);
+    if (!file) throw new ApiError(404, 'NOT_FOUND', 'The free download is not available yet.');
+    if (body.website) return res.status(201).json({ url: '/free-download' }); // a spam robot: nothing is kept
+    const lead = await recordLead(knex, { ...body, ip: clientIp(req) });
+    syncDownloadLeads(knex); // copy to Firebase in the background: the download does not wait for it
+    const url = file.type === 'file' ? `${file.url}?t=${encodeURIComponent(downloadToken(lead, body.platform))}` : file.url;
+    res.status(201).json({ url, type: file.type });
+  });
   app.get('/api/free-download/:platform', async (req, res) => {
     const platform = String(req.params.platform);
     const file = isPlatform(platform) ? installerPath(platform, { trial: true }) : '';
     if (!file) throw new ApiError(404, 'NOT_FOUND', 'The free download is not available yet.');
+    // Only with the link the form gives; an old or shared address opens the form first.
+    if (!validDownloadToken(req.query.t, platform)) return res.redirect(302, `/free-download?platform=${platform}`);
     await bumpStat(knex, `free-download:${platform}`);
     return res.download(file, path.basename(file), { headers: { 'Cache-Control': 'no-cache' } });
   });

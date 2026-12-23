@@ -54,7 +54,7 @@ export const PAGES = {
   },
   '/offer': { element: <OfferPage />, title: 'DocGen — invoices, quotations & business documents', description: 'DocGen special offer: GST invoices, quotations and business documents in under a minute.', index: false },
   '/buy': { element: <CheckoutPage />, title: 'DocGen Pricing: Pay Once, No Auto-Debit | Buy a License', description: 'Buy DocGen billing and invoice software: pay once for the period you choose, no auto-debit. One license covers 1 computer + 2 phones. UPI, cards, netbanking.', index: true, software: true },
-  '/mobile': { element: <MobilePage />, title: 'GST Billing App for Android & iPhone | DocGen Mobile', description: 'Make GST invoices, quotations and receipts on your phone, even offline, and share them as PDF on WhatsApp. Free plan on Android; included with every license.', index: true },
+  '/mobile': { element: <MobilePage />, title: 'GST Billing App for Android | DocGen on your phone', description: 'Make GST bills, quotations and receipts on your Android phone, even offline, with payments, a customer ledger and reminders. Free plan on Google Play; DocGen Mobile is included with every license.', index: true },
   '/free-download': {
     element: <FreeDownloadPage />,
     title: `Free Billing Software Download for PC (Windows, Mac) | DocGen`,

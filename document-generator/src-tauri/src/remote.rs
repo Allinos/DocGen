@@ -14,6 +14,7 @@
 use crate::db::{log_error, AppError, AppResult};
 use serde_json::{json, Map, Value};
 use std::io::Read;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 const MAX_BODY_BYTES: u64 = 256 * 1024;
@@ -69,8 +70,55 @@ pub fn is_local_dev_url(url: &str) -> bool {
         && !url.chars().any(|c| c.is_whitespace())
 }
 
+/// Trusted certificate authorities: the built-in Mozilla list plus the computer's own store (Windows certificate
+/// store, macOS keychain). Browsers use the computer's store, so antivirus "HTTPS scanning", company proxies and
+/// networks that inspect secure connections — which add their own certificate there — work in DocGen as in the browser.
+fn tls_config() -> Arc<rustls::ClientConfig> {
+    static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
+    CONFIG
+        .get_or_init(|| {
+            let mut roots = rustls::RootCertStore::empty();
+            roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+            let native = rustls_native_certs::load_native_certs();
+            let (added, _) = roots.add_parsable_certificates(native.certs);
+            if !native.errors.is_empty() {
+                log_error("remote", &format!("system certificates: {added} loaded, {} errors", native.errors.len()));
+            }
+            let provider = Arc::new(rustls::crypto::ring::default_provider());
+            let config = rustls::ClientConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .map(|b| b.with_root_certificates(roots).with_no_client_auth());
+            Arc::new(config.unwrap_or_else(|_| {
+                let mut fallback = rustls::RootCertStore::empty();
+                fallback.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+                rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+                    .with_safe_default_protocol_versions()
+                    .expect("TLS 1.2/1.3 with ring")
+                    .with_root_certificates(fallback)
+                    .with_no_client_auth()
+            }))
+        })
+        .clone()
+}
+
+/// A connection that failed before the server answered, in words a user can act on ("NETWORK|…").
+fn transport_message(e: &ureq::Transport) -> &'static str {
+    let detail = e.to_string().to_ascii_lowercase();
+    match e.kind() {
+        ureq::ErrorKind::Dns => "NETWORK|Could not find the DocGen server. Check your internet connection and try again.",
+        _ if detail.contains("certificate") || detail.contains("tls") || detail.contains("handshake") => {
+            "NETWORK|The secure connection to the DocGen server was blocked on this computer — often by an antivirus \"HTTPS scanning\" setting, a proxy or a wrong date and time. Check those, or buy and activate on docgen.reyven.in."
+        }
+        _ if detail.contains("timed out") || detail.contains("timeout") => {
+            "NETWORK|The DocGen server did not answer in time. Check your internet connection and try again."
+        }
+        _ => "NETWORK|Could not reach the DocGen server. Check your internet connection and try again.",
+    }
+}
+
 fn agent(timeout: u64) -> ureq::Agent {
     ureq::AgentBuilder::new()
+        .tls_config(tls_config())
         .timeout(Duration::from_secs(timeout))
         .redirects(3)
         .user_agent(&format!("DocGen/{}", env!("CARGO_PKG_VERSION")))
@@ -120,9 +168,9 @@ pub fn call(method: &str, path: &str, body: Option<Value>) -> AppResult<Value> {
             log_error("remote", &format!("{method} {path} -> {code} {err_code}"));
             Err(AppError::new(format!("{err_code}|{message}")))
         }
-        Err(e) => {
+        Err(ureq::Error::Transport(e)) => {
             log_error("remote", &format!("{method} {path}: {e}"));
-            Err(AppError::new("NETWORK|Could not reach the DocGen server. Check your internet connection and try again."))
+            Err(AppError::new(transport_message(&e)))
         }
     }
 }
@@ -314,5 +362,17 @@ mod tests {
         assert_eq!(cfg["help"]["videos"].as_array().unwrap().len(), 1);
         assert_eq!(cfg["app"]["downloadUrl"], "");
         assert!(validate_config(&json!([1])).is_err());
+    }
+}
+
+#[cfg(test)]
+mod live_tls_check {
+    /// Run by hand: `cargo test live_server -- --ignored`. Behind a network that inspects HTTPS with its own
+    /// certificate (antivirus, company proxy), this works only because the computer's certificate store is trusted.
+    #[test]
+    #[ignore]
+    fn live_server() {
+        let v = super::call("GET", "/api/app/offer", None).expect("the DocGen server answers");
+        assert!(v["product"].is_object(), "{v}");
     }
 }
