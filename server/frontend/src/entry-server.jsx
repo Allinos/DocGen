@@ -25,7 +25,7 @@ import SupportPage from './pages/portal/Support.jsx';
 import { ForgotPasswordPage, LoginPage } from './pages/portal/Auth.jsx';
 import { ContactPage, DeleteAccountPage, PolicyPage, POLICIES } from './pages/portal/InfoPages.jsx';
 import { PartnerApplyPage, PartnerLoginPage, PartnersPage, PartnerTermsPage } from './pages/partner/PartnerPages.jsx';
-import FreeDownloadPage, { FREE_DOWNLOAD_FAQ, TRIAL_DAYS } from './pages/portal/FreeDownload.jsx';
+import FreeDownloadPage, { FREE_DOWNLOAD_FAQ } from './pages/portal/FreeDownload.jsx';
 import ArticlesIndex, { ArticlePage } from './pages/portal/Articles.jsx';
 import { NotFoundPage } from './pages/portal/NotFound.jsx';
 import { articleBody, articleCategories, categoryBySlug, categoryPath, getArticle, liveArticles, registerArticleFiles, renderArticle } from './articles.js';
@@ -58,7 +58,7 @@ export const PAGES = {
   '/free-download': {
     element: <FreeDownloadPage />,
     title: `Free Billing Software Download for PC (Windows, Mac) | DocGen`,
-    description: `Download DocGen free for ${TRIAL_DAYS} days: GST billing, invoice and quotation software for Windows, macOS and Linux. Works offline, no card needed.`,
+    description: `Download DocGen free: GST billing, invoice and quotation software for Windows, macOS and Linux. Works offline, no card needed.`,
     index: true,
     software: true,
     faq: FREE_DOWNLOAD_FAQ.map(([question, answer]) => ({ question, answer })),

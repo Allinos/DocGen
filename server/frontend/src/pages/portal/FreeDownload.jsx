@@ -27,7 +27,7 @@ export const FREE_DOCS_AFTER_TRIAL = 3;
 const INCLUDED = [
   [
     'zap',
-    `${TRIAL_DAYS} days free`,
+    'Free to try',
     'The full desktop software: GST invoices, quotations, delivery challans, receipts, letters and every other document type, with the templates.',
   ],
   [
@@ -125,7 +125,7 @@ const PLATFORM_NOTE = {
 };
 
 const TRUST = [
-  ['zap', `${TRIAL_DAYS} days, every feature`],
+  ['zap', 'Every feature included'],
   ['lock', 'No card or UPI needed'],
   ['monitor', 'Works offline'],
   ['shield', 'Your data stays on your PC'],
@@ -234,7 +234,7 @@ function DownloadForm({ file, onClose }) {
             </span>
             <span>
               <strong>
-                DocGen for {file.label} — {TRIAL_DAYS}-day free trial
+                DocGen for {file.label} — free download
               </strong>
               <span className="muted small">
                 {[PLATFORM_NOTE[file.platform], file.size ? fileSize(file.size) : null].filter(Boolean).join(' · ')}
@@ -338,10 +338,9 @@ export default function FreeDownloadPage() {
         <section className="lp-section free-hero dl-hero">
           <div className="dl-hero-text">
             <span className="lp-eyebrow">Free Download</span>
-            <h1>Download DocGen free for {TRIAL_DAYS} days</h1>
+            <h1>Download DocGen free</h1>
             <p className="lp-lead">
-              GST invoices, quotations, delivery challans and every business document — on your computer, offline. Try every feature for {TRIAL_DAYS}{' '}
-              days, without payment details.
+              GST invoices, quotations, delivery challans and every business document — on your computer, offline. Try every feature, without payment details.
             </p>
             {main ? (
               <div className="dl-cta" data-testid="free-download-list">
@@ -380,7 +379,7 @@ export default function FreeDownloadPage() {
                 <div>
                   <h2>The free version is coming soon</h2>
                   <p>
-                    We are preparing the {TRIAL_DAYS}-day trial download. Leave your email or phone number in{' '}
+                    We are preparing the free download. Leave your email or phone number in{' '}
                     <Link to="/support">Help &amp; Support</Link> (topic “Installing DocGen”) and we will send you the link as soon as it is ready.
                   </p>
                   <div className="hero-cta">
