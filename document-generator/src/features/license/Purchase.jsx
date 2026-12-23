@@ -100,6 +100,15 @@ export function PurchaseProvider({ children }) {
     setBusy(true);
     try {
       const r = await openPurchaseLink();
+      if (r.fallback) {
+        // DocGen could not reach its server from this computer; the website's checkout opened in the browser instead.
+        toast.info(
+          r.opened
+            ? 'DocGen could not connect from this computer, so the DocGen website opened in your browser. Buy there, then come back and choose “Login Using Your Account”.'
+            : `DocGen could not connect from this computer. Open ${r.url} in your browser to buy, then choose “Login Using Your Account”.`,
+        );
+        return;
+      }
       setWaiting({ since: Date.now(), url: r.url, opened: !!r.opened });
     } catch (e) {
       toast.error(e.message);

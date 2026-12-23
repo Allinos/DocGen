@@ -67,6 +67,8 @@ export const limits = {
   auth: limiter(15 * 60 * 1000, 30, 'Too many attempts. Please wait a few minutes and try again.'),
   /** Desktop configuration / event pings. */
   app: limiter(60 * 1000, 60, 'Too many requests. Please try again later.'),
+  /** The free download form (/free-download): its own budget, so it never uses up sign-in attempts. */
+  download: limiter(15 * 60 * 1000, 20, 'Too many download requests. Please wait a few minutes and try again.'),
   /** Help & Support messages from the website and the client panel (spam protection). */
   support: limiter(60 * 60 * 1000, 12, 'Too many messages sent. Please wait a while, or email us directly.'),
   /** Everything else. */

@@ -143,6 +143,11 @@ all business data stays in one local file. A product of [Reyven Technologies](ht
   During the first 30 days a thin green line in the sidebar shows the days remaining. After that,
   a popup asks for an account login or a license (`AB12-CD34-EF56`). Licenses are Ed25519-signed
   and bound to the computer.
+- **Connection to the DocGen server**: secure connections trust the built-in certificate list *and* the computer's own
+  store (Windows certificate store, macOS keychain), like a browser — so antivirus "HTTPS scanning", company proxies
+  and inspecting networks work. Errors say what went wrong (no internet / no answer in time / secure connection
+  blocked). If the server still can't be reached, **Buy DocGen** opens the website's checkout in the browser instead;
+  after paying, *Login Using Your Account* activates DocGen.
 - **Help & Support**: YouTube tutorials (from the server), built-in guides, FAQ, contact buttons.
 - **Remote configuration** (optional server): announcements/ads (sandboxed), help videos,
   check interval — checked monthly by default, resumed automatically after being offline.

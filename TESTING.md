@@ -1,5 +1,17 @@
 # DocGen — test results
 
+Free download form, DocGen Mobile only for license holders on the website, desktop connection fix, **23 December
+2026**: server `npm test` **108 / 108** (the form — name, email and mobile number checked, one row per email with a
+count, the partner code, the spam trap, a link only for its platform, a forged link back to the form; the admin list,
+search and CSV), `test:portal` **281 / 281** (the form with errors, the download after it, an old direct link opening
+the filled-in form, Admin → Downloads → Free download sign-ups and the CSV; no web app install on the home page,
+`/free-download` or `/mobile` for a visitor, the installation page for a signed-in customer with a license),
+`test:mobile` **206 / 206** (a visitor sees no install, signing in with a license opens the installation page),
+desktop `cargo test` **21 / 21** and `npm test` **48 / 48**. Desktop connection: behind a network that inspects HTTPS
+with its own certificate (as antivirus "HTTPS scanning" does), a call to the live server failed before the change
+(`invalid peer certificate: UnknownIssuer` → "Could not reach the DocGen server") and succeeds after it
+(`cargo test live_server -- --ignored`).
+
 The web app for customers with a license only (no free trial in the browser), **21 December 2026**: server `npm test`
 **107 / 107** (an account without a license refused, the old trial addresses refusing), `test:mobile` **204 / 204**
 (the activation screen with no Free trial tab, "for customers with a license", an account without a license refused,

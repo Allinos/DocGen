@@ -437,7 +437,15 @@ describe('free trial download (/free-download)', () => {
     const site = (await api('GET', '/api/portal/site')).body;
     assert.equal(site.freeTrial[0].fileName, 'DocGen_Trial_30days_setup.exe', 'the website data lists the trial at once');
 
-    const res = await fetch(`${base}/api/free-download/windows`);
+    // Without the form: the old address opens the form on the website, no file.
+    const direct = await fetch(`${base}/api/free-download/windows`, { redirect: 'manual' });
+    assert.equal(direct.status, 302);
+    assert.equal(direct.headers.get('location'), '/free-download?platform=windows');
+    // Name, email and mobile number → a personal link that gives the file.
+    const lead = await api('POST', '/api/free-download/lead', { body: { name: 'Asha Verma', email: 'Asha@Example.com', phone: '+91 98765 43210', platform: 'windows' } });
+    assert.equal(lead.status, 201);
+    assert.match(lead.body.url, /^\/api\/free-download\/windows\?t=/);
+    const res = await fetch(`${base}${lead.body.url}`);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-disposition'), /DocGen_Trial_30days_setup\.exe/);
     assert.equal(await res.text(), 'TRIAL BUILD', 'the trial file, not the licensed installer');
@@ -446,6 +454,44 @@ describe('free trial download (/free-download)', () => {
     const admin = (await api('GET', '/api/admin/downloads', { token: t })).body;
     assert.equal(admin.installers.find((i) => i.platform === 'windows').fileName, 'DocGen_licensed_setup.exe');
     assert.equal(admin.trialInstallers.find((i) => i.platform === 'windows').fileName, 'DocGen_Trial_30days_setup.exe');
+  });
+
+  test('the form checks name, email and mobile number; the link is for one platform; sign-ups are listed for admins', async () => {
+    const bad = [
+      [{ name: 'A', email: 'a@b.co', phone: '9876543210' }, 'name'],
+      [{ name: 'Ravi', email: 'not-an-email', phone: '9876543210' }, 'email'],
+      [{ name: 'Ravi', email: 'ravi@example.com', phone: '12' }, 'phone'],
+      [{ name: 'Ravi', email: 'ravi@example.com', phone: 'call me' }, 'phone'],
+      [{ name: 'Ravi', email: 'ravi@example.com' }, 'phone'],
+    ];
+    for (const [body, field] of bad) {
+      const r = await api('POST', '/api/free-download/lead', { body: { platform: 'windows', ...body } });
+      assert.equal(r.status, 400, field);
+      assert.ok(r.body.error.details.fields[field], field);
+    }
+    assert.equal((await api('POST', '/api/free-download/lead', { body: { name: 'Ravi', email: 'ravi@example.com', phone: '9876543210', platform: 'macos' } })).status, 404, 'no macOS trial uploaded');
+
+    const lead = (await api('POST', '/api/free-download/lead', { body: { name: 'Ravi Kumar', email: 'ravi@example.com', phone: '98765-43210', platform: 'windows', partner: 'RAVI4821' } })).body;
+    const token = lead.url.split('t=')[1];
+    assert.equal((await fetch(`${base}/api/free-download/linux?t=${token}`, { redirect: 'manual' })).status, 404, 'no Linux trial');
+    assert.equal((await fetch(`${base}/api/free-download/windows?t=forged`, { redirect: 'manual' })).status, 302, 'a made-up link opens the form');
+    // The same person again: one row, counted twice, details updated.
+    await api('POST', '/api/free-download/lead', { body: { name: 'Ravi Kumar', email: 'RAVI@example.com', phone: '9876543210', platform: 'windows' } });
+    // A spam robot fills the hidden field: nothing is kept.
+    assert.equal((await api('POST', '/api/free-download/lead', { body: { name: 'Bot', email: 'bot@spam.test', phone: '9876543210', platform: 'windows', website: 'http://spam' } })).status, 201);
+
+    assert.equal((await api('GET', '/api/admin/download-leads')).status, 401, 'admins only');
+    const list = (await api('GET', '/api/admin/download-leads', { token: t })).body;
+    assert.deepEqual(list.rows.map((l) => l.email).sort(), ['asha@example.com', 'ravi@example.com']);
+    const ravi = list.rows.find((l) => l.email === 'ravi@example.com');
+    assert.deepEqual([ravi.name, ravi.phone, ravi.platform, ravi.downloads, ravi.partnerCode], ['Ravi Kumar', '9876543210', 'windows', 2, 'RAVI4821']);
+    assert.equal((await api('GET', '/api/admin/download-leads?q=asha', { token: t })).body.rows.length, 1);
+    const csv = await fetch(`${base}/api/admin/download-leads.csv`, { headers: { Authorization: `Bearer ${t}` } });
+    assert.equal(csv.status, 200);
+    assert.match(csv.headers.get('content-type'), /text\/csv/);
+    const text = await csv.text();
+    assert.match(text, /Name,Email,Mobile,Platform/);
+    assert.match(text, /Asha Verma,asha@example.com,'\+91 98765 43210,windows/);
   });
 
   test('unknown platforms and path tricks get 404', async () => {
@@ -686,7 +732,8 @@ describe('MSIX packages: Microsoft Store slot and signed .msix installers', () =
     assert.equal((await up.json()).installer.msix.signed, true);
     const trial = await upload('/downloads/free-trial/windows', 'DocGen_Trial.msix', signedMsix);
     assert.equal(trial.status, 201);
-    const res = await fetch(`${base}/api/free-download/windows`);
+    const { url } = (await api('POST', '/api/free-download/lead', { body: { name: 'Meera Shah', email: 'meera@example.com', phone: '9123456780', platform: 'windows' } })).body;
+    const res = await fetch(`${base}${url}`);
     assert.match(res.headers.get('content-disposition'), /DocGen_Trial\.msix/);
     const admin = (await api('GET', '/api/admin/downloads', { token: t })).body;
     assert.ok(admin.platforms.find((p) => p.id === 'windows').extensions.includes('.msix'));

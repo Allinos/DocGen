@@ -48,7 +48,7 @@ export const PAGES = {
   },
   '/offer': { element: <OfferPage />, title: 'DocGen — invoices, quotations & business documents', description: 'DocGen special offer: GST invoices, quotations and business documents in under a minute.', index: false },
   '/buy': { element: <CheckoutPage />, title: 'Buy DocGen — choose your plan', description: 'Buy a DocGen license: pay once for the period you choose, no auto-debit. UPI, cards and netbanking. 7-day refund policy.', index: true, software: true },
-  '/mobile': { element: <MobilePage />, title: 'DocGen Mobile — invoices on your phone', description: 'DocGen on your Android phone or iPhone: all document types and templates, works offline, share as PDF. Included with your license.', index: true },
+  '/mobile': { element: <MobilePage />, title: 'DocGen on your phone — DocGen for Android', description: 'DocGen for Android on Google Play: GST bills, payments, a customer ledger and reminders on your phone. Free to start.', index: true },
   '/free-download': {
     element: <FreeDownloadPage />,
     title: `Free Download — DocGen ${TRIAL_DAYS}-day free trial for Windows, Mac & Linux`,

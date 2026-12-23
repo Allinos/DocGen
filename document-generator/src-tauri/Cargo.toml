@@ -24,6 +24,10 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 base64 = "0.22"
 ureq = { version = "2", default-features = false, features = ["tls"] }
+# The same TLS library ureq uses, so DocGen can trust the computer's own certificate store too (see remote.rs).
+rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std", "tls12"] }
+rustls-native-certs = "0.8"
+webpki-roots = "0.26"
 ed25519-dalek = "2"
 sha2 = "0.10"
 machine-uid = "0.5"
